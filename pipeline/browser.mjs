@@ -1,4 +1,4 @@
-import { manageInventory } from "./operations.mjs"
+import { manageInventory } from './operations.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'

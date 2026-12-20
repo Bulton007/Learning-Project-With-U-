@@ -36,6 +36,7 @@ class AdministrationController {
                    @NotNull Boolean active, UUID version,
                    @Pattern(regexp="[A-Z0-9][A-Z0-9._-]{1,63}") String code, UUID warehouseId,
                    @Min(0) Integer reorderPoint) {}
+    record Threshold(@NotNull @Min(0) Integer previous, @NotNull @Min(0) Integer reorderPoint) {}
     record Position(@NotNull UUID warehouseId, @NotNull @Min(0) Integer reorderPoint) {}
     record Line(@NotNull UUID positionId, @NotNull @Positive Integer units,
                 @NotNull @Min(0) @Max(999999999999L) Long unitCostKhr) {}
@@ -121,6 +122,12 @@ class AdministrationController {
     String purchase(Principal actor, @PathVariable UUID sellerId,
                     @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody Purchase body) {
         return change(actor, sellerId, key, "purchase", null, body);
+    }
+
+    @PutMapping("/positions/{positionId}/reorder-point")
+    String setReorderPoint(Principal actor, @PathVariable UUID sellerId, @PathVariable UUID positionId,
+                           @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody Threshold body) {
+        return change(actor, sellerId, key, "reorder", positionId, body);
     }
 
     @PostMapping("/stock-movements")

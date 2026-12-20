@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Boxes, ClipboardList, History, Plus, Users, Warehouse } from 'lucide-react'
 import { Pages, ReadState, Refresh, useRead } from '../../../../shared/dashboard/reads'
 import { money } from '../../../../shared/dashboard/money'
-import { SupplierForm, ProductForm, WarehouseForm, PositionForm } from './forms'
+import { ThresholdForm, SupplierForm, ProductForm, WarehouseForm, PositionForm } from './forms'
 import { labels, MovementForm, PurchaseForm } from './Supply'
 
 const tabs = [
@@ -36,6 +36,7 @@ export function Editor({ editor, ...props }) {
   switch (type) {
     case 'product': return <ProductForm {...props} record={row}/>
     case 'warehouse': return <WarehouseForm {...props}/>
+    case 'reorder': return <ThresholdForm {...props} row={row}/>
     case 'position': return <PositionForm {...props} row={row}/>
     case 'supplier': return <SupplierForm {...props} record={row}/>
     case 'purchase': return <PurchaseForm {...props}/>

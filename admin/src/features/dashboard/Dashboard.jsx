@@ -45,6 +45,8 @@ function StockDetails({ base, row, location, close, seller, open, multiple }) {
           <button className="dash-action" onClick={() => open('position', row)}>Add to warehouse</button>}
         {seller.canManage && item &&
           <button className="dash-action" onClick={() => open('product', item)}>Edit product</button>}
+        {seller.canStock && <button className="dash-action"
+          onClick={() => open('reorder', { ...row, warehouse: location })}>Edit reorder point</button>}
         {seller.canStock &&
           <button className="op-primary" onClick={() => open('movement', { ...row, warehouse: location })}>Adjust stock</button>}
       </div>
@@ -100,7 +102,7 @@ function Inventory({ seller, chooseSeller, sellers }) {
   function done() {
     setNotice({
       product: 'Product saved.', warehouse: 'Warehouse created.', position: 'Stock position added.',
-      movement: 'Stock movement recorded.', supplier: 'Supplier saved.', purchase: 'Purchase order placed.',
+      reorder: 'Reorder point updated.', movement: 'Stock movement recorded.', supplier: 'Supplier saved.', purchase: 'Purchase order placed.',
     }[editor.type])
     if (editor.type === 'product' && !editor.row) clear()
     setEditor(null)

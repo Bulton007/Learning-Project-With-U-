@@ -20,6 +20,7 @@ export async function operations(call, query, token, otherSeller) {
     specs: { color: 'Graphite' }, active: true }
   const product = { ...draft, warehouseId, code: 'HEAD-01', reorderPoint: 2 }
   await write('/products', { ...product, priceKhr: -1 }, 400)
+  await write('/products', { ...product, priceKhr: 5.75 }, 400)
   await write('/products', { ...product, actorId: randomUUID() }, 400)
   const key = randomUUID()
   const { id: sku } = await write('/products', product, 200, key)
@@ -55,6 +56,7 @@ export async function operations(call, query, token, otherSeller) {
   assert.equal((await get('/purchase-orders'))[0].outstanding, 2)
   await write('/stock-movements', { ...receipt, units: 2, kind: 'cancel_incoming' })
   const movement = { positionId, kind: 'hold', units: 2, reason: 'Inspection' }
+  await write('/stock-movements', { ...movement, units: 1.5 }, 400)
   await write('/stock-movements', movement)
   await write('/stock-movements', { ...movement, kind: 'adjust_out', units: 3 }, 409)
   await write('/stock-movements', { ...movement, kind: 'dispatch' }, 400)
@@ -62,6 +64,16 @@ export async function operations(call, query, token, otherSeller) {
   await write('/stock-movements', { ...movement, kind: 'adjust_out' })
   assert.equal((await get('/inventory?warehouse=' + warehouseId))[0].available, 2)
   assert.equal((await get('/history?positionId=' + positionId)).length, 5)
+  const threshold = '/positions/' + positionId + '/reorder-point'
+  const request = randomUUID()
+  const update = { previous: 2, reorderPoint: 1 }
+  await write(threshold, update, 200, request, 'PUT')
+  assert.equal((await write(threshold, update, 200, request, 'PUT')).applied, 0)
+  await write(threshold, { ...update, reorderPoint: 3 }, 409, randomUUID(), 'PUT')
+  const [changed] = await get('/inventory?warehouse=' + warehouseId)
+  assert.equal(changed.reorder_point, 1)
+  assert.equal(changed.status, 'In stock')
+  assert.equal(changed.available, 2)
   const edit = { ...draft, active: false, version: item.edit_version }
   await write(detail, edit, 200, randomUUID(), 'PUT')
   await write(detail, edit, 409, randomUUID(), 'PUT')

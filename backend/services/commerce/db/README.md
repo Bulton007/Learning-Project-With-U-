@@ -90,6 +90,9 @@ user provisioning on a separate administrative connection.
 | `commerce.GetCustomerOrders` | Filters by fulfillment status before paging up to 25 orders with original prices and JSON line details. |
 | `commerce.GetSavedItems` | Returns the current customer's eight most recent saves, including inactive listings. |
 | `commerce.GetStockSummary` | Checks seller access and aggregates stock positions by warehouse, including empty warehouses. |
+| `commerce.ReadAdministration` | Reads a seller listing, suppliers, purchase lines or activity based on staff permissions. |
+| `commerce.ApplyAdministration` | Checks the signed-in role and writes a catalog change, supplier, purchase or stock transaction. |
+| `commerce.SetReorderPoint` | Updates one warehouse threshold only if the previous value still matches. Migration 008 logs the change and uses the existing stock revision trigger. |
 | `commerce.PostStockMovements` | Accepts one action and a table of up to 100 events. Returns the number applied, or zero for a replay. |
 
 Managers can perform all stock actions for their seller. Inventory staff can
@@ -121,6 +124,16 @@ fails, the transaction rolls back. Retrying identical events returns zero.
 Reusing IDs for different data or mixing old and new IDs fails. The procedure
 rolls back the enclosing transaction on error. Retry the entire transaction
 after a deadlock. Never reuse a failed request's IDs for different inputs.
+
+## Admin writes
+
+Migration 007 adds image URLs, edit versions, supplier contact and active flags,
+and the append-only `commerce.admin_events` journal. Catalog and purchasing
+commands record a request fingerprint and result in the same transaction.
+For stock changes the request ID becomes the movement event ID. The original
+ledger enforces quantity constraints and invalidates affected Redis pages.
+Editing a shared product model copies it for that listing before changing its
+attributes. Existing order lines retain the price and description at checkout.
 
 ## Install and verify
 

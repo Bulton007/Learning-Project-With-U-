@@ -34,6 +34,15 @@ export function commerce(pool, cache = null) {
       })
     },
     async command(actorId, sellerId, { operation, targetId, requestId, data }) {
+      if (operation === 'reorder') {
+        const { recordset } = await scoped(actorId, sellerId)
+          .input('request_id', sql.UniqueIdentifier, uuid(requestId))
+          .input('position_id', sql.UniqueIdentifier, uuid(targetId))
+          .input('previous', sql.Int, integer(data.previous, 0))
+          .input('reorder', sql.Int, integer(data.reorderPoint, 0))
+          .execute('commerce.SetReorderPoint')
+        return recordset[0]
+      }
       const { recordset } = await scoped(actorId, sellerId)
         .input('operation', sql.VarChar(32), string(operation, 32))
         .input('request_id', sql.UniqueIdentifier, uuid(requestId))

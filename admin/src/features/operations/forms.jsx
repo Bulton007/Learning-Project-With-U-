@@ -118,6 +118,19 @@ function LocationFields({ warehouses, warehouse }) {
   </div>
 }
 
+export function ThresholdForm({ row, ...props }) {
+  return <WriteForm {...props} title="Edit reorder point" method="PUT" submit="Save threshold"
+    path={'positions/' + row.position_id + '/reorder-point'}
+    build={data => ({ previous: row.reorder_point, reorderPoint: Number(data.reorderPoint) })}>
+    <div className="op-summary">
+      <b>{row.name} · {row.sku}</b>
+      <p>{row.warehouse} · {row.available} available</p>
+    </div>
+    <Quantity name="reorderPoint" label="Reorder point" defaultValue={row.reorder_point}/>
+    <p className="op-hint">Low stock starts when available units reach this level. Zero available units always shows as out of stock.</p>
+  </WriteForm>
+}
+
 export function PositionForm({ row, warehouses, ...props }) {
   return <WriteForm {...props} title="Add to warehouse" submit="Add stock position" path={'products/' + row.sku_id + '/positions'}
     build={data => ({ warehouseId: data.warehouseId, reorderPoint: Number(data.reorderPoint) })}>

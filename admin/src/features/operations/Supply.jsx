@@ -5,7 +5,7 @@ import { money } from '../../../../shared/dashboard/money'
 import { WriteForm, Quantity, Field, Warehouse } from './forms'
 
 export const labels = {
-  receive: 'Receive stock', cancel_incoming: 'Cancel incoming units', adjust_in: 'Add units',
+  reorder: 'Reorder point changed', receive: 'Receive stock', cancel_incoming: 'Cancel incoming units', adjust_in: 'Add units',
   adjust_out: 'Remove units', hold: 'Place on hold', clear_hold: 'Release hold',
   supplier_create: 'Supplier created', supplier_update: 'Supplier updated', product_create: 'Product created',
   product_update: 'Product updated', purchase: 'Purchase ordered', warehouse: 'Warehouse created',
