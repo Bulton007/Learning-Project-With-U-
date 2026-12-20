@@ -4,7 +4,8 @@ import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
-import { openDatabase, openCache } from '../src/connection.js'
+import { verifyRedis } from './verify-redis.js'
+import { openDatabase } from '../src/connection.js'
 import { connection, installer, readProfile, createProfile, localFile } from './local-profile.js'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
@@ -72,13 +73,7 @@ async function provision(profile) {
     const restricted = await openDatabase()
     try { await restricted.request().query('SELECT 1 AS ready') } finally { await restricted.close() }
   }
-  process.env.REDIS_URL = 'redis://127.0.0.1:' + redisPort
-  process.env.REDIS_PASSWORD = profile.redis
-  const cache = openCache()
-  try {
-    const pong = await cache.ping()
-    if (pong !== 'PONG') throw new Error('Redis did not respond.')
-  } finally { if (cache.isOpen) cache.destroy() }
+  await verifyRedis(Number(redisPort), profile.redis)
 }
 
 async function setup() {

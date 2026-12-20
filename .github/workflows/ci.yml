@@ -49,14 +49,41 @@ jobs:
           ACCEPT_EULA: Y
           CHROME_BIN: /usr/bin/google-chrome
         run: bash pipeline/test-commerce.sh
-      - name: Exercise first-run database setup and restart on the temporary runner
-        env:
-          ACCEPT_EULA: Y
+
+  local:
+    name: First-run SQL Server setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ACCEPT_EULA: Y
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Create local database and restricted logins
+        timeout-minutes: 4
+        run: npm run db:setup
+      - name: Reuse the same containers, data and credentials
+        timeout-minutes: 2
         run: |
-          npm run db:setup
           npm run db:stop
           npm run db:setup
           npm run migrate
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      - run: mvn --batch-mode --no-transfer-progress -f api/pom.xml package -DskipTests
+      - name: Read catalog and sign in with provisioned accounts
+        timeout-minutes: 2
+        run: |
           node backend/services/commerce/db/local.js services &
           services=$!
           trap 'kill "$services" 2>/dev/null || true' EXIT

@@ -30,3 +30,31 @@ test('explicit SQL settings never inherit local secrets', () => {
   assert.deepEqual(migrationEnvironment({ SQL_USER: 'test', SQL_PASSWORD: 'fake' }, noFallback), {})
   assert.throws(() => migrationEnvironment({}, () => null), /npm run db:setup/)
 })
+
+test('local Redis check waits for authentication before issuing PING and closes the socket', async t => {
+  const { createServer } = await import('node:net')
+  const { once } = await import('node:events')
+  const { verifyRedis } = await import('../../backend/services/commerce/db/verify-redis.js')
+  let authenticated = false
+  let checked = false
+  const server = createServer(socket => {
+    socket.on('data', bytes => {
+      const message = bytes.toString()
+      if (message.includes('PING')) {
+        checked = authenticated
+        socket.write('+PONG\r\n')
+      } else {
+        const commands = message.split('\r\n').filter(line => line.startsWith('*')).length
+        setTimeout(() => {
+          authenticated = message.includes('AUTH')
+          socket.write('+OK\r\n'.repeat(commands))
+        }, 25)
+      }
+    })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  await verifyRedis(server.address().port, 'example')
+  assert.equal(checked, true)
+})
