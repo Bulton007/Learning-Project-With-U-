@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!admin/
+!web/
+!admin/**
+!web/**
+!docker/
+!docker/nginx/
+!docker/nginx/default.conf
+**/node_modules
+**/dist
+**/.env*
+**/*.key
+**/*.pem
