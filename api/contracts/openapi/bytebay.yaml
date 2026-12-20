@@ -8,6 +8,15 @@ security:
 - bearer: []
 - browserClient: []
 paths:
+  /ready:
+    get:
+      operationId: gatewayReady
+      security: []
+      responses:
+        '204':
+          description: All four private services can access SQL Server.
+        '503':
+          description: At least one required service is unavailable.
   /auth/register:
     post:
       operationId: registerCustomer

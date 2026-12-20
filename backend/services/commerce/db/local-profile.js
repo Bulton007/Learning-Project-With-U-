@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -46,4 +46,11 @@ export function migrationEnvironment(env, load = readProfile) {
     if (profile) return installer(profile)
   }
   throw new Error('Missing SQL credentials. For a new local database run npm run db:setup from the repository root. For your own SQL Server set SQL_USER and SQL_PASSWORD in this terminal.')
+}
+
+// Derive stable, separate SQL passwords without replacing a previous installation's file.
+export function servicePasswords(profile) {
+  return Object.fromEntries(['catalog', 'inventory', 'orders'].map(name => [
+    name, 'Bb1!' + createHmac('sha256', profile.installer).update('bytebay:sql:' + name).digest('hex'),
+  ]))
 }

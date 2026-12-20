@@ -1,6 +1,7 @@
 package com.bytebay.api.auth;
 
 import com.bytebay.api.ServiceHttp;
+import jakarta.servlet.DispatcherType;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -44,7 +45,9 @@ class IdentityEndpoint {
         return http.csrf(csrf -> csrf.disable()).requestCache(cache -> cache.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .logout(out -> out.disable())
-            .authorizeHttpRequests(r -> r.requestMatchers(HttpMethod.POST, "/internal/identity/*")
+            .authorizeHttpRequests(r -> r
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.POST, "/internal/identity/*")
                 .access((auth, ctx) -> {
                     String header = ctx.getRequest().getHeader("Authorization");
                     return new AuthorizationDecision(header != null &&
