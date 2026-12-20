@@ -22,6 +22,7 @@ jobs:
       - run: docker compose -f docker/compose.yaml config --quiet
 
   database:
+    name: API, SQL Server and Redis
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -33,6 +34,14 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: backend/services/commerce/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      - name: Build Spring Boot API and run HTTP tests
+        run: mvn --batch-mode --no-transfer-progress -f api/pom.xml verify
       - run: npm ci --prefix backend/services/commerce
       - run: npm test --prefix backend/services/commerce
       - name: Test SQL Server procedures and Redis
