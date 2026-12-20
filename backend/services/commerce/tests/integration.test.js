@@ -49,6 +49,12 @@ test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, asy
     const prior = await hits()
     assert.deepEqual(await inventory(), [before])
     assert.ok(await hits() > prior)
+    await query("UPDATE commerce.accounts SET disabled_at = SYSUTCDATETIME() WHERE email='staff@example.test'")
+    try {
+      await assert.rejects(inventory(), { number: 51003 })
+    } finally {
+      await query("UPDATE commerce.accounts SET disabled_at = NULL WHERE email='staff@example.test'")
+    }
     await assert.rejects(service.inventory(buyerId, sellerId, { search: 'nb-14' }), { number: 51003 })
     await assert.rejects(service.inventory(staffId, fixture.otherId), { number: 51003 })
     await assert.rejects(service.post(buyerId, 'receive', [receipt]), { number: 51003 })
@@ -99,6 +105,8 @@ test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, asy
     assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
     assert.equal(results.find(r => r.status === 'rejected').reason.number, 547)
     const [row] = await service.inventory(staffId, sellerId, { search: 'mouse' })
+    const [count] = await query("SELECT COUNT(*) AS winners FROM commerce.stock_movements WHERE kind='reserve' AND position_id IN (SELECT position_id FROM commerce.inventory_dashboard WHERE sku='MS-02')")
+    assert.equal(count.winners, 1)
     assert.equal(row.reserved, 1)
     assert.equal(row.available, 0)
   })

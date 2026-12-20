@@ -13,7 +13,9 @@ trap '"${compose[@]}" down -v' EXIT
 sql_address=$("${compose[@]}" port db 1433)
 redis_address=$("${compose[@]}" port redis 6379)
 export SQL_PORT="${sql_address##*:}" REDIS_URL="redis://$redis_address"
-cd backend/services/commerce
-node db/migrate.js --create
-npm run migrate
-npm run test:integration
+(
+  cd backend/services/commerce
+  node db/migrate.js --create
+  npm run migrate
+  npm run test:integration
+)
