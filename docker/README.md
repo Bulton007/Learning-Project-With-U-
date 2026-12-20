@@ -34,7 +34,8 @@ Set `SQL_PORT` and `REDIS_PORT` before starting to change the loopback ports
 
 Use the administrator account only for installation. Provision a separate
 login and database user with the `commerce_runtime` role for the backend.
-Change `SQL_USER` and `SQL_PASSWORD` to that identity before running the service.
+Follow the [API setup](../api/README.md) to provision a separate `bytebay_auth`
+identity and start both services with their own restricted credentials.
 For non-local connections keep certificate checks enabled, configure `SQL_HOST`
 and use a protected Redis connection. Leave `REDIS_URL` unset to bypass caching.
 

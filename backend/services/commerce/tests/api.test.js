@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { randomBytes } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { openDatabase } from '../src/connection.js'
+
+const secret = () => randomBytes(32).toString('hex')
+const base = 'http://127.0.0.1:8090/api/v1'
+async function call(path, status, token, data) {
+  const response = await fetch(base + path, {
+    method: data ? 'POST' : 'GET',
+    headers: {
+      ...(data && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: 'Bearer ' + token }),
+    },
+    body: data ? JSON.stringify(data) : undefined,
+    signal: AbortSignal.timeout(10000),
+  })
+  assert.equal(response.status, status, path + ' got HTTP ' + response.status)
+  if (status === 200) return response.json()
+  await response.body?.cancel()
+}
+
+async function start(t, command, args, env, probe) {
+  const child = spawn(command, args, { env, stdio: 'inherit' })
+  t.after(() => { child.kill() })
+  for (let i = 0; i < 90; i++) {
+    assert.equal(child.exitCode, null, command + ' exited during startup')
+    const status = await fetch(probe, { signal: AbortSignal.timeout(1500) })
+      .then(async r => { await r.body?.cancel(); return r.status }).catch(() => 0)
+    if (status === 401) return
+    await sleep(500)
+  }
+  assert.fail(command + ' did not reach protected endpoint')
+}
+
+test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, async t => {
+  assert.equal(process.env.SQL_DATABASE, 'ByteBayTests')
+  const owner = await openDatabase()
+  const master = await openDatabase('master')
+  t.after(async () => { await owner.close(); await master.close() })
+  const query = async statement => (await owner.request().batch(statement)).recordset
+  const authPassword = 'A1!' + secret()
+  const commercePassword = 'B2!' + secret()
+  // Passwords consist only of a fixed prefix and random hex generated in this test.
+  for (const [login, password, role] of [
+    ['bb_test_auth', authPassword, 'bytebay_auth'],
+    ['bb_test_commerce', commercePassword, 'commerce_runtime'],
+  ]) {
+    await master.request().batch(`CREATE LOGIN [${login}] WITH PASSWORD = '${password}'`)
+    await query(`CREATE USER [${login}] FOR LOGIN [${login}]; ALTER ROLE [${role}] ADD MEMBER [${login}]`)
+  }
+  const { PATH, JAVA_HOME, SQL_HOST, SQL_PORT, SQL_DATABASE, SQL_TRUST_LOCAL_CERT,
+    REDIS_URL, REDIS_PASSWORD } = process.env
+  const common = { PATH, SQL_HOST, SQL_PORT, SQL_DATABASE, SQL_TRUST_LOCAL_CERT, COMMERCE_SECRET: secret() }
+  await start(t, process.execPath, ['src/server.js'], {
+    ...common, SQL_USER: 'bb_test_commerce', SQL_PASSWORD: commercePassword, REDIS_URL, REDIS_PASSWORD,
+  }, 'http://127.0.0.1:8091/internal/orders')
+  await start(t, 'java', ['-jar', '../../../api/target/bytebay-api.jar'], {
+    ...common, JAVA_HOME, AUTH_SQL_USER: 'bb_test_auth', AUTH_SQL_PASSWORD: authPassword,
+  }, base + '/auth/me')
+
+  const user = { email: 'shopper@example.test', password: secret() }
+  const credentials = { ...user, displayName: 'Shopper' }
+  await call('/auth/register', 400, null, { ...credentials, role: 'manager' })
+  await call('/auth/register', 204, null, credentials)
+  await call('/auth/register', 204, null, { ...credentials, password: secret() })
+  await call('/auth/login', 401, null, { ...user, password: 'wrong' })
+  const { accessToken: token, expiresIn } = await call('/auth/login', 200, null, user)
+  assert.equal(expiresIn, 1800)
+  const profile = await call('/auth/me', 200, token)
+  assert.equal(profile.email, user.email)
+  assert.equal(profile.displayName, 'Shopper')
+  const [ids] = await query(`
+    SELECT a.id AS buyer, s.id AS seller FROM commerce.accounts a CROSS JOIN commerce.sellers s
+    WHERE a.email='buyer@example.test' AND s.name='Circuit Hub'`)
+  const orders = '/orders?actorId=' + ids.buyer
+  assert.deepEqual(await call(orders, 200, token), [])
+  await query(`UPDATE commerce.orders SET customer_id = (
+    SELECT id FROM commerce.accounts WHERE email='shopper@example.test'
+  ) WHERE reference='BB-7291'`)
+  const own = await call(orders, 200, token)
+  assert.deepEqual(own.map(order => order.reference), ['BB-7291'])
+  const path = '/sellers/' + ids.seller
+  await call(path + '/inventory', 403, token)
+  await query(`INSERT commerce.seller_roles(seller_id, account_id, role_name)
+    SELECT s.id,a.id,'inventory' FROM commerce.sellers s CROSS JOIN commerce.accounts a
+    WHERE a.email='shopper@example.test' AND s.name='Circuit Hub'`)
+  const rows = await call(path + '/inventory?search=nb-14&limit=1', 200, token)
+  assert.deepEqual(rows.map(row => row.sku), ['NB-14'])
+  await call(path + '/inventory?limit=101', 400, token)
+  await call(path + '/incoming', 200, token)
+  await query(`DELETE FROM commerce.seller_roles WHERE account_id = (
+    SELECT id FROM commerce.accounts WHERE email='shopper@example.test')`)
+  await call(path + '/inventory?search=nb-14&limit=1', 403, token)
+  await call('/auth/logout', 204, token, {})
+  await call('/auth/me', 401, token)
+  const again = await call('/auth/login', 200, null, user)
+  await query("UPDATE commerce.access_sessions SET expires_at = DATEADD(minute,-1,SYSUTCDATETIME())")
+  await call('/auth/me', 401, again.accessToken)
+  const last = await call('/auth/login', 200, null, user)
+  await query("UPDATE commerce.accounts SET disabled_at=SYSUTCDATETIME() WHERE email='shopper@example.test'")
+  await call('/auth/me', 401, last.accessToken)
+  await call('/auth/login', 401, null, user)
+  await query("UPDATE commerce.accounts SET disabled_at=NULL WHERE email='shopper@example.test'")
+  await call('/auth/me', 401, last.accessToken)
+
+  // Exercise the actual per-email window, including case normalization.
+  const invalid = { email: 'unknown@example.test', password: secret() }
+  for (let i = 0; i < 10; i++) await call('/auth/login', 401, null, invalid)
+  await call('/auth/login', 429, null, { ...invalid, email: invalid.email.toUpperCase() })
+  await call('/auth/login', 200, null, user)
+})

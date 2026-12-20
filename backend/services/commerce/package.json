@@ -8,7 +8,8 @@
   "scripts": {
     "migrate": "node db/migrate.js",
     "test": "node --test tests/cache.test.js",
-    "test:integration": "node --test tests/integration.test.js"
+    "test:integration": "node --test tests/integration.test.js",
+    "start": "node src/server.js"
   },
   "dependencies": {
     "mssql": "^12.8.9",

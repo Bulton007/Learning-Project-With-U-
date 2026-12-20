@@ -18,4 +18,5 @@ export SQL_PORT="${sql_address##*:}" REDIS_URL="redis://$redis_address"
   node db/migrate.js --create
   npm run migrate
   npm run test:integration
+  node --test tests/api.test.js
 )
