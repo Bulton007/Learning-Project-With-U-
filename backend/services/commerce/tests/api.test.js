@@ -58,7 +58,7 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, asy
     ...common, SQL_USER: 'bb_test_commerce', SQL_PASSWORD: commercePassword, REDIS_URL, REDIS_PASSWORD,
   }, 'http://127.0.0.1:8091/internal/orders')
   await start(t, 'java', ['-jar', '../../../api/target/bytebay-api.jar'], {
-    ...common, JAVA_HOME, AUTH_SQL_USER: 'bb_test_auth', AUTH_SQL_PASSWORD: authPassword,
+    ...common, JAVA_HOME, BROWSER_COOKIE_SECURE: 'false', AUTH_SQL_USER: 'bb_test_auth', AUTH_SQL_PASSWORD: authPassword,
   }, base + '/auth/me')
 
   const user = { email: 'shopper@example.test', password: secret() }
@@ -70,6 +70,7 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, asy
   const { accessToken: token, expiresIn } = await call('/auth/login', 200, null, user)
   assert.equal(expiresIn, 1800)
   const profile = await call('/auth/me', 200, token)
+  assert.deepEqual(profile.inventorySellers, [])
   assert.equal(profile.email, user.email)
   assert.equal(profile.displayName, 'Shopper')
   const [ids] = await query(`
@@ -87,6 +88,7 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, asy
   await query(`INSERT commerce.seller_roles(seller_id, account_id, role_name)
     SELECT s.id,a.id,'inventory' FROM commerce.sellers s CROSS JOIN commerce.accounts a
     WHERE a.email='shopper@example.test' AND s.name='Circuit Hub'`)
+  assert.deepEqual((await call('/auth/me', 200, token)).inventorySellers.map(s => s.name), ['Circuit Hub'])
   const rows = await call(path + '/inventory?search=nb-14&limit=1', 200, token)
   assert.deepEqual(rows.map(row => row.sku), ['NB-14'])
   await call(path + '/inventory?limit=101', 400, token)
@@ -111,4 +113,9 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, asy
   for (let i = 0; i < 10; i++) await call('/auth/login', 401, null, invalid)
   await call('/auth/login', 429, null, { ...invalid, email: invalid.email.toUpperCase() })
   await call('/auth/login', 200, null, user)
+
+  if (process.env.CHROME_BIN) {
+    const { browserAccounts } = await import('../../../../pipeline/browser.mjs')
+    await t.test('React web and admin account flows', t => browserAccounts(t, query))
+  }
 })

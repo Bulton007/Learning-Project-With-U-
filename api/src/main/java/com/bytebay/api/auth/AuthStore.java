@@ -1,6 +1,7 @@
 package com.bytebay.api.auth;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -42,6 +43,13 @@ class AuthStore {
         return jdbc.query("EXEC commerce.ResolveSession ?", (rs, n) ->
             new Account(UUID.fromString(rs.getString("id")), rs.getString("email"),
                 rs.getString("display_name")), digest).stream().findFirst();
+    }
+
+    record Seller(UUID id, String name) {}
+
+    List<Seller> inventorySellers(String id) {
+        return jdbc.query("EXEC commerce.GetInventorySellers ?", (rs, n) ->
+            new Seller(UUID.fromString(rs.getString("id")), rs.getString("name")), id);
     }
 
     void revoke(byte[] digest) {

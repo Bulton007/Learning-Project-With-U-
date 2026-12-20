@@ -6,6 +6,7 @@ The dashboards still use local sample data. The [Spring Boot API](api/) supports
 
 ## Start locally
 
+Start the [Spring Boot API](api/README.md) with SQL Server migration 005 applied.
 Use Node.js 24 and npm. Run the following commands from the repository root.
 
 ```sh
@@ -14,10 +15,11 @@ npm run check
 npm run dev:web
 ```
 
-Open [My dashboard](http://localhost:5173/dashboard). In a second terminal run
-`npm run dev:admin` for the [inventory dashboard](http://localhost:5174/dashboard).
-Both apps also open their dashboard at the root URL. Each app remembers its theme
-on its own origin. Stop each development server with Ctrl+C.
+Open [customer sign-in](http://localhost:5173/login) or [create an account](http://localhost:5173/register).
+Run `npm run dev:admin` in another terminal for [staff sign-in](http://localhost:5174/login).
+The [admin registration page](http://localhost:5174/register) also creates a regular
+account. A [seller assignment](admin/README.md) unlocks the staff dashboard.
+Each app remembers its theme and uses a separate browser session. Stop each development server with Ctrl+C.
 
 ## Database
 
@@ -29,6 +31,7 @@ Database checks use their own temporary database. They do not require starting t
 
 | Directory | Responsibility | Current state |
 | --- | --- | --- |
+| [shared](shared/auth/) | React account screens and session handling | Sign-up, sign-in and sign-out |
 | [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Search and filter stock |
 | [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Orders, tracking, saved gear and PC build |
 | [mobile](mobile/) | Flutter for Android and iOS | Source layout |
@@ -39,7 +42,7 @@ Database checks use their own temporary database. They do not require starting t
 
 ## Next development steps
 
-1. Connect dashboard sign-in and protected data to the [API contract](api/contracts/openapi/bytebay.yaml).
+1. Replace the dashboard fixtures with protected orders and inventory from the [API](api/contracts/openapi/bytebay.yaml).
 2. Add email verification, account recovery and multi-factor authentication for staff.
 3. Expose stock writes, shopping and checkout with server-side total validation.
 4. Build the Flutter flows against the same contracts. Add partner integrations only

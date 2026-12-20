@@ -5,6 +5,7 @@ COPY admin/package.json ./admin/
 COPY web/package.json ./web/
 RUN npm ci
 ARG APP
+COPY shared/ ./shared/
 COPY ${APP}/ ./${APP}/
 RUN npm run build --workspace="${APP}" && cp -r "${APP}/dist" /out
 

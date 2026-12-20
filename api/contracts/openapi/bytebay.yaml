@@ -6,6 +6,7 @@ servers:
 - url: http://127.0.0.1:8090/api/v1
 security:
 - bearer: []
+- browserClient: []
 paths:
   /auth/register:
     post:
@@ -80,22 +81,40 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required:
-              - email
-              - password
-              properties:
-                email:
-                  type: string
-                  format: email
-                  maxLength: 320
-                password:
-                  type: string
-                  format: password
-                  writeOnly: true
-                  minLength: 1
-                  maxLength: 128
+              $ref: '#/components/schemas/Credentials'
+  /auth/browser:
+    post:
+      operationId: browserLogin
+      security: []
+      parameters:
+      - in: header
+        name: X-ByteBay-Client
+        required: true
+        schema:
+          type: string
+          enum: [web, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '204':
+          description: Session started
+          headers:
+            Set-Cookie:
+              description: HttpOnly client session, SameSite Strict, 30-minute lifetime
+              schema:
+                type: string
+        '400':
+          description: Invalid request or client
+        '401':
+          description: Invalid credentials
+        '429':
+          description: Rate limit reached
+        '503':
+          description: Authentication unavailable
   /auth/me:
     get:
       operationId: profile
@@ -107,6 +126,17 @@ paths:
               schema:
                 type: object
                 properties:
+                  inventorySellers:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
                   sub:
                     type: string
                     format: uuid
@@ -356,7 +386,30 @@ paths:
           type: string
           format: date
 components:
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
   securitySchemes:
+    browserClient:
+      type: apiKey
+      in: header
+      name: X-ByteBay-Client
+      description: Send web or admin with the corresponding HttpOnly cookie issued by /auth/browser.
     bearer:
       type: http
       scheme: bearer

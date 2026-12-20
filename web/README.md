@@ -1,7 +1,10 @@
 # Storefront
 
-Run `npm run dev:web` at the repository root and open http://localhost:5173/dashboard.
-The customer dashboard filters orders, opens a tracking dialog, displays saved
-products and expands a saved PC build. Fixtures live beside their features.
-Use `src/app` for composition and `src/shared` for reusable helpers.
-Catalog, cart, checkout, PC builder and setup designer are future modules.
+Start [Spring Boot](../api/README.md), run `npm run dev:web` from the repository
+root and open [customer sign-in](http://localhost:5173/login) or
+[registration](http://localhost:5173/register). Successful registration returns
+to sign-in. An existing account keeps its original password.
+
+The dashboard shows the signed-in display name. Orders, saved products and the
+saved PC build still use fixtures. Signing out revokes this browser session.
+The two React applications share [account screens](../shared/auth/).
