@@ -25,7 +25,7 @@ test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, asy
   const receipt = event(3, { purchaseLineId: purchaseId })
 
   await t.test('migrations are repeatable and the service role has no table writes', async () => {
-    assert.equal((await query('SELECT * FROM commerce.schema_migrations')).length, 5)
+    assert.equal((await query('SELECT * FROM commerce.schema_migrations')).length, 6)
     const [rights] = await query(`
       EXECUTE AS USER = 'test_writer';
       SELECT ISNULL(HAS_PERMS_BY_NAME('commerce.stock_positions','OBJECT','UPDATE'),0) AS directWrite,
@@ -41,6 +41,11 @@ test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, asy
   await t.test('cache fill, hit, denied access and invalidation after partial receipt', async () => {
     const [before] = await inventory()
     assert.equal(Number(before.incoming), 24)
+    const [warehouse] = await service.summary(staffId, sellerId)
+    assert.equal(Number(warehouse.incoming), 24)
+    assert.equal(Number(warehouse.available), 0)
+    await assert.rejects(service.summary(staffId, fixture.otherId), { number: 51003 })
+    await assert.rejects(service.summary(buyerId, sellerId), { number: 51003 })
     assert.equal(before.status, 'Out of stock')
     const keys = await redis.keys('bytebay:inventory:*')
     assert.equal(keys.length, 1)
@@ -84,12 +89,18 @@ test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, asy
     await assert.rejects(move('reserve', 3, ordered), { number: 547 })
     await move('clear_hold', 1)
     await service.post(buyerId, 'reserve', [event(3, ordered)])
+    const status = async () => (await service.orders(buyerId)).find(o => o.reference === 'BB-7291').status
+    assert.equal(await status(), 'Preparing')
     await move('cancel', 1, ordered)
     await assert.rejects(move('dispatch', 3, ordered), { number: 547 })
     await move('dispatch', 2, ordered)
     assert.equal((await inventory())[0].on_hand, 1)
     await assert.rejects(move('return', 1, ordered), { number: 547 })
-    await move('deliver', 2, ordered)
+    assert.equal(await status(), 'In transit')
+    await move('deliver', 1, ordered)
+    assert.equal(await status(), 'Partially delivered')
+    await move('deliver', 1, ordered)
+    assert.equal(await status(), 'Delivered')
     await move('return', 2, ordered)
     const [returned] = await inventory()
     assert.equal(returned.held, 2)

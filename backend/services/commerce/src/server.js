@@ -30,10 +30,14 @@ export function createBridge(store, secret) {
         body += chunk
         if (body.length > 4096) return reply(res, 413, { error: 'Body too large' })
       }
-      const { actorId, sellerId, warehouse, status, search, limit, offset, through } = JSON.parse(body)
+      const { actorId, sellerId, warehouse, status, search, limit, offset, through, view } = JSON.parse(body)
       switch (req.url) {
         case '/internal/orders':
-          return reply(res, 200, await store.orders(actorId, offset))
+          return reply(res, 200, await store.orders(actorId, offset, view))
+        case '/internal/saved-items':
+          return reply(res, 200, await store.savedItems(actorId))
+        case '/internal/stock-summary':
+          return reply(res, 200, await store.summary(actorId, sellerId))
         case '/internal/inventory':
           return reply(res, 200, await store.inventory(actorId, sellerId,
             { warehouse, status, search, limit, offset }))

@@ -87,7 +87,9 @@ user provisioning on a separate administrative connection.
 | `commerce.GetInventoryRevision` | Checks active seller membership and returns the seller's current cache revision via an output parameter. |
 | `commerce.GetInventory` | Lists stock by seller, warehouse, status and product or SKU search. Pages contain up to 100 positions. |
 | `commerce.GetIncoming` | Lists outstanding shipments ordered by expected date, optionally through a cutoff date. |
-| `commerce.GetCustomerOrders` | Returns 25 orders for the current customer with original prices and JSON line details. |
+| `commerce.GetCustomerOrders` | Filters by fulfillment status before paging up to 25 orders with original prices and JSON line details. |
+| `commerce.GetSavedItems` | Returns the current customer's eight most recent saves, including inactive listings. |
+| `commerce.GetStockSummary` | Checks seller access and aggregates stock positions by warehouse, including empty warehouses. |
 | `commerce.PostStockMovements` | Accepts one action and a table of up to 100 events. Returns the number applied, or zero for a replay. |
 
 Managers can perform all stock actions for their seller. Inventory staff can
