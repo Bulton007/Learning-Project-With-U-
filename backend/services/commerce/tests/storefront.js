@@ -1,6 +1,10 @@
+import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
 
 export async function storefront(call, query, token, ids) {
+  const otherUser = { email: 'another-customer@example.test', password: randomBytes(25).toString('hex') }
+  await call('/auth/register', 204, null, { ...otherUser, displayName: 'Second shopper' })
+  const { accessToken: second } = await call('/auth/login', 200, null, otherUser)
   const put = (path, data, status = 200) => call(path, status, token, data, null, 'PUT')
   const remove = (path, status = 200) => call(path, status, token, null, null, 'DELETE')
   await call('/cart', 401)
@@ -34,6 +38,7 @@ export async function storefront(call, query, token, ids) {
   await put(wish)
   assert.equal((await put(wish)).length, 1)
   assert.equal((await call('/saved-items', 200, token))[0].sku_id, mouse.sku_id)
+  assert.deepEqual(await call('/wishlist', 200, second), [])
   assert.deepEqual(await remove(wish), [])
 
   const cart = '/cart/' + laptop.sku_id
@@ -44,10 +49,16 @@ export async function storefront(call, query, token, ids) {
   await put('/cart/' + mouse.sku_id, item, 409)
   await put(cart, item)
   assert.equal((await put(cart, item))[0].line_khr, '7000000')
+  assert.deepEqual(await call('/cart', 200, second), [])
+  await call(cart + '?previous=2', 200, second, null, null, 'DELETE')
+  assert.equal((await call('/cart', 200, token))[0].quantity, 2)
   await put(cart, { quantity: 4, previous: 2 }, 409)
   await put(cart, { quantity: 1, previous: 0 }, 409)
   await remove(cart + '?previous=1', 409)
   assert.equal((await call('/cart', 200, token))[0].quantity, 2)
   assert.equal(Number((await call(details, 200))[0].available), 3)
+  await query("UPDATE commerce.skus SET price_khr=3600000 WHERE code='NB-14'")
+  assert.equal((await call('/cart', 200, token))[0].line_khr, '7200000')
+  await query("UPDATE commerce.skus SET price_khr=3500000 WHERE code='NB-14'")
   assert.deepEqual(await remove(cart + '?previous=2'), [])
 }

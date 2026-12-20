@@ -1,7 +1,7 @@
 # ByteBay API
 
 Spring Boot and Spring Security serve the [OpenAPI contract](contracts/openapi/bytebay.yaml)
-under `/api/v1`. Only registration and login accept anonymous requests. The React dashboards use the same protected reads as other clients.
+under `/api/v1`. Registration, login and catalog reads are public. Personal lists and seller operations require a session.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -15,6 +15,26 @@ under `/api/v1`. Only registration and login accept anonymous requests. The Reac
 | GET | `/sellers/{sellerId}/stock-summary` | Read warehouse totals and low and out-of-stock position counts. |
 | GET | `/sellers/{sellerId}/inventory` | Filter stock by `warehouse`, `status` and `search`. Page with `offset` and `limit`. |
 | GET | `/sellers/{sellerId}/incoming` | Read outstanding deliveries, optionally up to `through` (YYYY-MM-DD). |
+
+## Storefront
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | `/catalog` | Active listings with a count on each row, ordered by newest, name or price. |
+| GET | `/catalog/options` | Distinct brand and seller combinations. |
+| GET | `/catalog/{skuId}` | A single row with specifications, or an empty array if missing or inactive. |
+| GET | `/wishlist`, `/cart` | Current account's complete list, including inactive products for removal. |
+| PUT, DELETE | `/wishlist/{skuId}` | Save or unsave a listing. No request body. |
+| PUT | `/cart/{skuId}` | Send `{"quantity":2,"previous":0}` to set two units on a new line. |
+| DELETE | `/cart/{skuId}?previous=2` | Remove the line if its current quantity is two. |
+
+Catalog query parameters include `search`, `brand`, `category`, `sellerId`,
+`minimum`, `maximum`, `inStock`, `sort`, `offset` and `limit` (1–48).
+Prices and aggregated availability arrive as decimal strings. Send integer
+quantities only. Spring takes the account ID from the session. All successful
+list changes return the entire affected list. On HTTP 409 refresh the product
+and cart before retrying. A replay of an already applied quantity succeeds if
+the listing still has enough stock. Cart writes do not reserve inventory.
 
 ## Admin operations
 
@@ -75,7 +95,7 @@ seller permissions return 403.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm run migrate --prefix backend/services/commerce`
-with the installer credentials to apply migrations through 008.
+with the installer credentials to apply migrations through 009.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,
