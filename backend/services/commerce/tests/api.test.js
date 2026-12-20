@@ -1,3 +1,4 @@
+import { operations } from './operations.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { randomBytes } from 'node:crypto'
@@ -7,10 +8,11 @@ import { openDatabase } from '../src/connection.js'
 
 const secret = () => randomBytes(32).toString('hex')
 const base = 'http://127.0.0.1:8090/api/v1'
-async function call(path, status, token, data) {
+async function call(path, status, token, data, key, method) {
   const response = await fetch(base + path, {
-    method: data ? 'POST' : 'GET',
+    method: method ?? (data ? 'POST' : 'GET'),
     headers: {
+      ...(key && { 'Idempotency-Key': key }),
       ...(data && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: 'Bearer ' + token }),
     },
@@ -108,6 +110,7 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, asy
   assert.deepEqual(rows.map(row => row.sku), ['NB-14'])
   await call(path + '/inventory?limit=101', 400, token)
   await call(path + '/incoming', 200, token)
+  await t.test('Product, purchasing and stock commands', () => operations(call, query, token, path))
   await query(`DELETE FROM commerce.seller_roles WHERE account_id = (
     SELECT id FROM commerce.accounts WHERE email='shopper@example.test')`)
   await call(path + '/inventory?search=nb-14&limit=1', 403, token)

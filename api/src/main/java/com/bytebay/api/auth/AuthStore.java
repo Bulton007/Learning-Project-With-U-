@@ -45,11 +45,12 @@ class AuthStore {
                 rs.getString("display_name")), digest).stream().findFirst();
     }
 
-    record Seller(UUID id, String name) {}
+    record Seller(UUID id, String name, boolean canManage, boolean canStock) {}
 
     List<Seller> inventorySellers(String id) {
         return jdbc.query("EXEC commerce.GetInventorySellers ?", (rs, n) ->
-            new Seller(UUID.fromString(rs.getString("id")), rs.getString("name")), id);
+            new Seller(UUID.fromString(rs.getString("id")), rs.getString("name"),
+                rs.getBoolean("can_manage"), rs.getBoolean("can_stock")), id);
     }
 
     void revoke(byte[] digest) {

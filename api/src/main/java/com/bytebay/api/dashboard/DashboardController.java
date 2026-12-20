@@ -28,17 +28,17 @@ class DashboardController {
     @GetMapping("/orders")
     String orders(Principal actor, @RequestParam(defaultValue = "0") @Min(0) int offset,
                   @RequestParam(defaultValue = "All") @Size(max = 16) String view) {
-        return commerce.read("/internal/orders", new Orders(actor.getName(), offset, view));
+        return commerce.exchange("/internal/orders", new Orders(actor.getName(), offset, view));
     }
 
     @GetMapping("/saved-items")
     String savedItems(Principal actor) {
-        return commerce.read("/internal/saved-items", new SavedItems(actor.getName()));
+        return commerce.exchange("/internal/saved-items", new SavedItems(actor.getName()));
     }
 
     @GetMapping("/sellers/{sellerId}/stock-summary")
     String stockSummary(Principal actor, @PathVariable UUID sellerId) {
-        return commerce.read("/internal/stock-summary", new StockSummary(actor.getName(), sellerId));
+        return commerce.exchange("/internal/stock-summary", new StockSummary(actor.getName(), sellerId));
     }
 
     @GetMapping("/sellers/{sellerId}/inventory")
@@ -48,13 +48,13 @@ class DashboardController {
                      @RequestParam(defaultValue = "") @Size(max = 100) String search,
                      @RequestParam(defaultValue = "0") @Min(0) int offset,
                      @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit) {
-        return commerce.read("/internal/inventory",
+        return commerce.exchange("/internal/inventory",
             new Inventory(actor.getName(), sellerId, warehouse, status, search, offset, limit));
     }
 
     @GetMapping("/sellers/{sellerId}/incoming")
     String incoming(Principal actor, @PathVariable UUID sellerId,
                     @RequestParam(required = false) LocalDate through) {
-        return commerce.read("/internal/incoming", new Incoming(actor.getName(), sellerId, through));
+        return commerce.exchange("/internal/incoming", new Incoming(actor.getName(), sellerId, through));
     }
 }

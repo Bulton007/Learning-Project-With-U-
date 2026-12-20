@@ -32,7 +32,7 @@ final class CommerceClient {
             .build();
     }
 
-    String read(String endpoint, Object payload) {
+    String exchange(String endpoint, Object payload) {
         try {
             return client.post().uri(endpoint).contentType(MediaType.APPLICATION_JSON)
                 .body(payload).retrieve().body(String.class);
@@ -40,6 +40,8 @@ final class CommerceClient {
             throw new ResponseStatusException(switch (ex.getStatusCode().value()) {
                 case 400 -> HttpStatus.BAD_REQUEST;
                 case 403 -> HttpStatus.FORBIDDEN;
+                case 409 -> HttpStatus.CONFLICT;
+                case 413 -> HttpStatus.PAYLOAD_TOO_LARGE;
                 default -> HttpStatus.SERVICE_UNAVAILABLE;
             });
         } catch (RestClientException ex) {

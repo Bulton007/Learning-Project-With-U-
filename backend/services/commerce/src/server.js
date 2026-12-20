@@ -9,7 +9,7 @@ function reply(response, status, data) {
   response.end(JSON.stringify(data))
 }
 
-// Private, read-only bridge for the co-located Spring API. No browser routes.
+// Private bridge for the co-located Spring API. No browser routes.
 export function createBridge(store, secret) {
   if (typeof secret !== 'string' || !/^[A-Za-z0-9_-]{43,128}$/.test(secret)) {
     throw new Error('Missing or invalid COMMERCE_SECRET')
@@ -28,10 +28,15 @@ export function createBridge(store, secret) {
       req.setEncoding('utf8')
       for await (const chunk of req) {
         body += chunk
-        if (body.length > 4096) return reply(res, 413, { error: 'Body too large' })
+        if (body.length > 65536) return reply(res, 413, { error: 'Body too large' })
       }
-      const { actorId, sellerId, warehouse, status, search, limit, offset, through, view } = JSON.parse(body)
+      const input = JSON.parse(body)
+      const { actorId, sellerId, warehouse, status, search, limit, offset, through, view } = input
       switch (req.url) {
+        case '/internal/administration':
+          return reply(res, 200, await store.administration(actorId, sellerId, input))
+        case '/internal/command':
+          return reply(res, 200, await store.command(actorId, sellerId, input))
         case '/internal/orders':
           return reply(res, 200, await store.orders(actorId, offset, view))
         case '/internal/saved-items':
@@ -48,6 +53,9 @@ export function createBridge(store, secret) {
       }
     } catch (err) {
       if (err.number === 51003) return reply(res, 403, { error: 'Forbidden' })
+      if ([51004, 547, 2601, 2627, 8115].includes(err.number)) {
+        return reply(res, 409, { error: 'Conflict' })
+      }
       if (err.number === 51001 || err instanceof TypeError || err instanceof RangeError || err instanceof SyntaxError) {
         return reply(res, 400, { error: 'Invalid request' })
       }
