@@ -160,3 +160,6 @@
   .product-detail .product-image { aspect-ratio: 2; }
 }
 .card-bottom .sold { background: var(--surface); color: var(--ink); }
+.studio-launch { display:flex; gap:8px; flex-wrap:wrap; max-width:540px; margin-top:24px }
+.studio-launch .shop-cta { margin-top:0 }
+.studio-launch .shop-cta + .shop-cta { color:#fff; background:#211c41ab; backdrop-filter:blur(15px);border:1px solid #ffffff52 }

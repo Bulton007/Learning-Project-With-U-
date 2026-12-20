@@ -1,5 +1,5 @@
 import { useCheckout } from '../checkout/Checkout'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react'
 import { ArrowDownRight, Heart, Search, ShoppingBag, SlidersHorizontal, UserRound, X } from 'lucide-react'
 import { Details, Pages, ReadState, Session, useRead } from '../../../../shared/dashboard/reads'
 import { categories, ProductCard, ProductDetail } from './Product'
@@ -8,6 +8,8 @@ import { Filters, SearchPanel } from './Discovery'
 import ShoppingList from '../cart/ShoppingList'
 import { useShopping } from '../cart/useShopping'
 import './store.css'
+
+const Studio = lazy(() => import('../builds/Studio'))
 
 const titles = { search: 'Search', filter: 'Filters', product: 'Product details', wishlist: 'Wishlist', cart: 'Shopping cart' }
 
@@ -32,6 +34,7 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
   const [filters, setFilters] = useState(initial?.filters || defaults)
   const [panel, setPanel] = useState(initial?.panel || '')
   const [id, setId] = useState(initial?.id)
+  const [studio, setStudio] = useState('')
   const results = useRef(null)
   const read = useRead(catalogPath(filters))
   const options = useRead('catalog/options')
@@ -55,7 +58,12 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
     signIn({ panel: next, filters, id })
   }
   function close() { open('') }
+  function design(mode) {
+    setStudio(mode)
+    window.scrollTo(0, 0)
+  }
   function update(values) {
+    if (studio) design('')
     setFilters({ ...filters, page: 0, ...values })
     close()
     results.current.scrollIntoView({ block: 'start' })
@@ -81,7 +89,7 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
   return <div className="store">
     <header className="shop-top">
       <nav className="shop-wrap" aria-label="Shopping">
-        <button onClick={() => { setFilters(defaults); window.scrollTo(0, 0) }}>{brand}</button>
+        <button onClick={() => { setFilters(defaults); design('') }}>{brand}</button>
         <button className="shop-query" aria-label="Search" onClick={() => open('search')}>
           <Search size={18}/><span>{filters.search || 'Search products, brands or SKUs'}</span>
         </button>
@@ -100,10 +108,19 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
     </header>
     <main className="shop-wrap pb-16">
       {accountError && <p role="alert" className="text-alert">{accountError}</p>}
+      {studio && <Suspense fallback={<p role="status">Loading studio…</p>}>
+        <Studio startRoom={studio==='room'} close={()=>design('')} view={actions.view}
+          search={category=>update({...defaults,category})}/>
+      </Suspense>}
+      <div hidden={!!studio}>
       <section className="shop-hero">
         <div className="hero-art"/>
         <h1>Build your<br/><em>perfect setup.</em></h1>
-        <button className="shop-cta" onClick={() => update(defaults)}>Explore products <ArrowDownRight size={17}/></button>
+        <div className="studio-launch">
+          <button className="shop-cta" onClick={() => update(defaults)}>Explore products <ArrowDownRight size={17}/></button>
+          <button className="shop-cta" onClick={() => design('pc')}>3D PC builder</button>
+          <button className="shop-cta" onClick={() => design('room')}>Setup designer</button>
+        </div>
       </section>
       <section ref={results} className="shop-results" aria-label="Catalog">
         <div className="category-row">
@@ -139,6 +156,7 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
         </div>
         <Pages page={filters.page} next={(filters.page + 1) * pageSize < total} change={page => update({ page })}/>
       </section>
+      </div>
     </main>
     {checkout.dialog}
     {panel && <Details key={panel} title={titles[panel]} close={close} busy={lists.busy}>
