@@ -85,7 +85,7 @@ export function Pages({ page, next, change }) {
   )
 }
 
-export function Details({ title, close, children }) {
+export function Details({ title, close, children, busy = false }) {
   const dialog = useRef(null)
   useEffect(() => {
     const node = dialog.current
@@ -94,11 +94,12 @@ export function Details({ title, close, children }) {
   }, [])
   return (
     <dialog ref={dialog} className="dash-dialog" aria-labelledby="dialog-title"
-      onCancel={close} onClick={event => { if (event.target === dialog.current) close() }}>
+      onCancel={event => { if (busy) event.preventDefault(); else close() }}
+      onClick={event => { if (!busy && event.target === dialog.current) close() }}>
       <div className="p-5 sm:p-7">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 id="dialog-title" className="text-2xl">{title}</h2>
-          <button className="dash-action" aria-label="Close" onClick={close}><X size={18}/></button>
+          <button className="dash-action" aria-label="Close" disabled={busy} onClick={close}><X size={18}/></button>
         </div>
         {children}
       </div>
