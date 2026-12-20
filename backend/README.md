@@ -1,10 +1,52 @@
 # Internal services
 
-Reserve `services/commerce` for the planned Node.js service that owns the inventory
-ledger, reservations, orders and payment state. A reservation checks availability
-and records all order lines in a single transaction. Dispatch reduces physical and
-reserved quantities together. Returns enter inspection holds.
+The [commerce database](services/commerce/db/) contains the SQL Server migrations,
+stored procedures, stock rules and relationship diagrams. The Node.js adapter in
+[service.js](services/commerce/src/inventory/service.js) binds typed parameters.
+The future Spring Boot API must authenticate the user and supply the actor ID.
+Never let a browser choose that ID or access database credentials.
 
-Reserve `services/reporting` for Django reporting if needed. Read from projections
-so reports cannot write to stock. The API layer owns external HTTP and partner
-contracts. No service is deployed or connected to a database yet.
+## Read and write paths
+
+```mermaid
+flowchart TD
+  A[Commerce service] -->|Inventory page| B[Check staff access and revision in SQL Server]
+  B -->|Authorized| C{Redis hit?}
+  C -->|Yes| D[Return page]
+  C -->|No| E[GetInventory]
+  E --> F[Cache page for 30 seconds]
+  F --> D
+  A -->|Stock transaction| G[PostStockMovements]
+  G --> H[Update SQL balances and change seller revision]
+```
+
+Only inventory pages use Redis. Each key includes the seller, revision and
+a digest of the warehouse, status, search and pagination parameters. Even
+on hits the service checks access in SQL Server. Changes to positions,
+products, prices or incoming deliveries update the revision in the same
+transaction. Old keys expire in 30 seconds. Cache commands time out after
+150 ms. A missing or unavailable cache falls back to the authorized SQL read.
+A database error propagates to the caller. Reservations, payments and customer
+history never rely on the cache.
+
+For a service process, open one database pool and one optional Redis client
+and reuse them across requests. The following example assumes the working
+directory is `backend/services/commerce` and the environment is set as in
+[local setup](../docker/README.md).
+
+```js
+import { openDatabase, openCache } from './src/connection.js'
+import { commerce } from './src/inventory/service.js'
+
+const pool = await openDatabase()
+const cache = openCache(() => console.warn('Inventory cache unavailable'))
+const store = commerce(pool, cache)
+
+export async function incomingPage(authenticatedAccountId, sellerId) {
+  return store.inventory(authenticatedAccountId, sellerId, { status: 'Incoming' })
+}
+```
+
+Close the pool and destroy the Redis client during service shutdown. The
+React dashboards still use sample data. HTTP endpoints, identity verification
+and external integrations are separate milestones. Reporting remains optional.

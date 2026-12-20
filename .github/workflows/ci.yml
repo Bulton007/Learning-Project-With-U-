@@ -20,3 +20,22 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: docker compose -f docker/compose.yaml config --quiet
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/services/commerce/package-lock.json
+      - run: npm ci --prefix backend/services/commerce
+      - run: npm test --prefix backend/services/commerce
+      - name: Test SQL Server procedures and Redis
+        env:
+          ACCEPT_EULA: Y
+        run: bash pipeline/test-commerce.sh
