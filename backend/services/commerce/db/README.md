@@ -39,7 +39,9 @@ without credentials cannot be claimed through public registration.
 
 ```mermaid
 erDiagram
+  accounts ||--o| checkout_quotes : reviews
   accounts ||--o{ orders : places
+  orders ||--o| order_delivery : ships
   orders ||--o{ order_lines : contains
   stock_positions ||--o{ order_lines : fulfills
   orders ||--o{ payments : attempts
@@ -94,6 +96,8 @@ user provisioning on a separate administrative connection.
 | `commerce.CatalogOptions` | Public seller and brand options from active listings. |
 | `commerce.GetShoppingList` | Current prices, quantities and availability by account. |
 | `commerce.SetShoppingItem` | Save, remove or set an absolute quantity. Checks prior cart quantity and stock within one transaction. |
+| `commerce.Checkout` | Quotes the full cart or places it with customer-owned quote replay protection. |
+| `commerce.OrderDelivery` | Reads an owned destination or cancels a pending, fully reserved COD order. |
 | `commerce.GetSavedItems` | Returns the current customer's eight most recent saves, including inactive listings. |
 | `commerce.GetStockSummary` | Checks seller access and aggregates stock positions by warehouse, including empty warehouses. |
 | `commerce.ReadAdministration` | Reads a seller listing, suppliers, purchase lines or activity based on staff permissions. |
@@ -105,7 +109,13 @@ Migration 009 adds listing timestamps, the `shop_listings` view and
 `cart_items`. Existing SKUs receive the migration timestamp, with ties broken
 by SKU ID. The view sums on-hand units less held and reserved quantities.
 Incoming purchase orders contribute only after receipt. Cart lines do not
-change this balance. Checkout must revalidate stock and price independently.
+change this balance. Migration 010 stores one expiring quote per customer.
+Placement locks the cart, verifies the quote and allocates sellable units
+from the largest positions first. Order lines keep the reviewed unit prices.
+Reservation through `PostStockMovements`, the delivery snapshot, pending
+payment and cart removal commit together. On cancellation, the same ledger
+releases all units and the payment becomes voided. Existing orders without
+a delivery snapshot continue to appear in order history.
 
 Managers can perform all stock actions for their seller. Inventory staff can
 receive or cancel supply, adjust, hold, clear holds and inspect returns.

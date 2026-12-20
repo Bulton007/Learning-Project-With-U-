@@ -23,8 +23,22 @@ across devices. Removing a product from one list leaves the other unchanged.
 
 The cart uses current prices, grouped by seller. If a listing becomes inactive
 or has too few available units, its entire line is excluded from the subtotal
-until the customer reduces the quantity or removes it. This step ends at the
-cart. No reservation, order or payment is created.
+until the customer reduces the quantity or removes it. Resolve every flagged
+line before entering checkout.
+
+## Cash on delivery
+
+Review the address, item prices, fee per seller and total before placing the
+order. The 15-minute quote does not hold stock. Starting a new review replaces
+the previous quote. If a price or quantity changes, review the cart again.
+
+The KHQR preview encodes a plain text demo and amount only. It cannot collect
+money. Cash on delivery is the only active method. After a connection failure,
+use **Retry same order** or check the dashboard. Placing an order reserves
+stock and creates a pending payment. Open an order in the dashboard to view
+delivery details and cancel the entire order before dispatch.
+
+## Dashboard
 
 The dashboard reads the signed-in customer's orders and eight most recently
 saved products. Filters apply to the entire order history before pagination

@@ -40,6 +40,29 @@ export function commerce(pool, cache = null) {
     async catalogOptions() {
       return (await pool.request().execute('commerce.CatalogOptions')).recordset
     },
+    async checkout(actorId, { fee, delivery }) {
+      const request = actor(actorId).input('fee', sql.Int, integer(fee, 0))
+      if (delivery != null) {
+        if (delivery.method !== 'cash_on_delivery') throw new TypeError('Unsupported payment')
+        request.input('quote_id', sql.UniqueIdentifier, uuid(delivery.quoteId))
+          .input('recipient', sql.NVarChar(100), string(delivery.recipient, 100).trim())
+          .input('phone', sql.VarChar(16), string(delivery.phone, 16))
+          .input('address', sql.NVarChar(350), string(delivery.address, 350).trim())
+          .input('city', sql.NVarChar(100), string(delivery.city, 100).trim())
+      }
+      // The stock ledger may emit a movement count before the final result.
+      const { recordsets } = await request.execute('commerce.Checkout')
+      const [row] = recordsets.at(-1)
+      if (delivery) return row
+      const { items_json, ...quote } = row
+      return { ...quote, items: JSON.parse(items_json) }
+    },
+    async delivery(actorId, { orderId, cancel }) {
+      const { recordsets } = await actor(actorId)
+        .input('order_id', sql.UniqueIdentifier, uuid(orderId))
+        .input('cancel', sql.Bit, cancel).execute('commerce.OrderDelivery')
+      return recordsets.at(-1)
+    },
     async shoppingList(actorId, list) {
       const result = await actor(actorId).input('list', sql.VarChar(12), string(list, 12))
         .execute('commerce.GetShoppingList')

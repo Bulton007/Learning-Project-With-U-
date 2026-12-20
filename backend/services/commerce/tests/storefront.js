@@ -1,3 +1,4 @@
+import { checkout } from './checkout.js'
 import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
 
@@ -61,4 +62,5 @@ export async function storefront(call, query, token, ids) {
   assert.equal((await call('/cart', 200, token))[0].line_khr, '7200000')
   await query("UPDATE commerce.skus SET price_khr=3500000 WHERE code='NB-14'")
   assert.deepEqual(await remove(cart + '?previous=2'), [])
+  await checkout(call, query, token, second, laptop)
 }
