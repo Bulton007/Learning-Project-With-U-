@@ -1,0 +1,39 @@
+.account-header + main, .dash-dialog { font-family: 'Manrope Variable', system-ui, sans-serif; overflow-wrap: anywhere; }
+.dash-action, .dash-select, .read-state {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.dash-action, .dash-select {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 10px 13px;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+.dash-action:disabled { opacity: .5; cursor: default; }
+.dash-action:hover:enabled, .dash-select:hover { color: var(--brand); border-color: var(--brand); }
+.dash-select { color: var(--ink); min-height: 43px; }
+.read-state { padding: 22px 0; flex-wrap: wrap; }
+.dash-dialog {
+  margin: auto;
+  color: var(--ink);
+  width: min(92vw, 510px);
+  max-height: 86svh;
+  background: color-mix(in srgb, var(--panel) 93%, transparent);
+  backdrop-filter: blur(28px);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: 0 22px 100px #03021559;
+}
+.dash-dialog::backdrop { background: #05041480; backdrop-filter: blur(8px); }
+body:has(.dash-dialog[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .dash-dialog[open] { animation: enter .24s ease-out; }
+  .dash-action, .dash-select { transition: color .18s, border-color .18s; }
+}

@@ -18,14 +18,27 @@ class DashboardController {
         this.commerce = commerce;
     }
 
-    record Orders(String actorId, int offset) {}
+    record Orders(String actorId, int offset, String view) {}
+    record SavedItems(String actorId) {}
+    record StockSummary(String actorId, UUID sellerId) {}
     record Inventory(String actorId, UUID sellerId, UUID warehouse, String status,
                      String search, int offset, int limit) {}
     record Incoming(String actorId, UUID sellerId, LocalDate through) {}
 
     @GetMapping("/orders")
-    String orders(Principal actor, @RequestParam(defaultValue = "0") @Min(0) int offset) {
-        return commerce.read("/internal/orders", new Orders(actor.getName(), offset));
+    String orders(Principal actor, @RequestParam(defaultValue = "0") @Min(0) int offset,
+                  @RequestParam(defaultValue = "All") @Size(max = 16) String view) {
+        return commerce.read("/internal/orders", new Orders(actor.getName(), offset, view));
+    }
+
+    @GetMapping("/saved-items")
+    String savedItems(Principal actor) {
+        return commerce.read("/internal/saved-items", new SavedItems(actor.getName()));
+    }
+
+    @GetMapping("/sellers/{sellerId}/stock-summary")
+    String stockSummary(Principal actor, @PathVariable UUID sellerId) {
+        return commerce.read("/internal/stock-summary", new StockSummary(actor.getName(), sellerId));
     }
 
     @GetMapping("/sellers/{sellerId}/inventory")

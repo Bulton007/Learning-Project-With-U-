@@ -1,32 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { availability, filterInventory } from '../../admin/src/features/inventory/stock.js'
-import { selectOrders } from '../../web/src/features/orders/tracking.js'
-import { money } from '../../web/src/shared/money.js'
+import { totals, inventoryQuery, pageSize } from '../../admin/src/features/inventory/stock.js'
+import { breakdown, orderStage } from '../../web/src/features/orders/tracking.js'
+import { money } from '../../shared/dashboard/money.js'
 
-const stock = { onHand: 12, held: 3, reserved: 4, incoming: 8, threshold: 5 }
-
-test('incoming units stay excluded and threshold is inclusive', () => {
-  assert.deepEqual(availability(stock), { available: 5, status: 'Low stock' })
-  assert.equal(availability({ ...stock, held: 2 }).status, 'In stock')
-  assert.equal(availability({ ...stock, held: 8 }).status, 'Out of stock')
+test('warehouse totals handle SQL bigint strings and exclude incoming units from available', () => {
+  const warehouses = [
+    { warehouse_id: 'a', available: '5', incoming: '800', low_stock: 1, out_of_stock: 0 },
+    { warehouse_id: 'b', available: '2', incoming: '1', low_stock: 2, out_of_stock: 1 },
+  ]
+  assert.deepEqual(totals(warehouses, ''), { available: 7n, incoming: 801n, low_stock: 3n, out_of_stock: 1n })
+  assert.equal(totals(warehouses, 'a').available, 5n)
+  assert.equal(totals([], '').available, 0n)
 })
 
-test('invalid counts cannot produce sellable inventory', () => {
-  for (const held of [9, -1, 1.5, NaN]) assert.throws(() => availability({ ...stock, held }), RangeError)
+test('search is one escaped parameter, paging excludes the lookahead row', () => {
+  const query = inventoryQuery({ page: 2, status: 'Low stock', search: ' A&B + ?# ', warehouse: 'a' })
+  const params = new URLSearchParams(query.split('?')[1])
+  assert.deepEqual(Object.fromEntries(params), {
+    limit: String(pageSize + 1), offset: String(2 * pageSize), status: 'Low stock', warehouse: 'a', search: 'A&B + ?#',
+  })
 })
 
-test('incoming and product filters work together', () => {
-  const rows = [{ name: 'Orbit', sku: 'KB-10', incoming: 3 }, { name: 'Arc', sku: 'KB-11', incoming: 0 }]
-  assert.deepEqual(filterInventory(rows, 'Incoming', ' kb-1 '), [rows[0]])
-  assert.deepEqual(filterInventory(rows, 'All', 'ARC'), [rows[1]])
+test('dispatch, delivery and returns cannot double-count units', () => {
+  const line = { quantity: 10, reserved: 2, cancelled: 1, dispatched: 6, delivered: 4, returned: 3 }
+  const parts = breakdown(line)
+  assert.deepEqual(parts, [['Confirmed', 1], ['Preparing', 2], ['In transit', 2],
+    ['Delivered', 1], ['Returned', 3], ['Cancelled', 1]])
+  assert.equal(parts.reduce((sum, [, n]) => sum + n, 0), line.quantity)
 })
 
-test('active orders exclude delivered and cancelled orders', () => {
-  const orders = ['Delivered', 'Preparing', 'Cancelled'].map(status => ({ status }))
-  assert.deepEqual(selectOrders(orders, 'Active'), [orders[1]])
-  assert.deepEqual(selectOrders(orders, 'Delivered'), [orders[0]])
-  assert.deepEqual(selectOrders(orders, 'All'), orders)
+test('tracking reflects partial shipments and stops on cancellation', () => {
+  assert.equal(orderStage('Cancelled'), -1)
+  assert.equal(orderStage('Preparing'), 1)
+  assert.equal(orderStage('Partially delivered'), 2)
+  assert.equal(orderStage('Returned'), 3)
 })
 
-test('KHR shows whole riel', () => assert.equal(money(2308000), '2,308,000 KHR'))
+test('KHR shows whole riel', () => assert.equal(money('2308000'), '2,308,000 KHR'))

@@ -48,6 +48,22 @@ export async function browserAccounts(t, query) {
   await registerAndSignIn(web, 'web-test@example.test')
   await web.reload()
   await web.getByRole('heading', { name: 'My dashboard' }).waitFor()
+  await web.getByText('No orders yet.').waitFor()
+  await web.getByText('You haven’t saved any products yet.').waitFor()
+  await query(`DECLARE @id uniqueidentifier = (SELECT id FROM commerce.accounts WHERE email='web-test@example.test');
+    UPDATE commerce.orders SET customer_id=@id WHERE reference='BB-7291';
+    INSERT commerce.saved_items(account_id,sku_id) SELECT @id,id FROM commerce.skus WHERE code='NB-14';`)
+  await web.getByRole('button', { name: 'Refresh dashboard' }).click()
+  await web.getByText('Circuit Hub · NB-14').waitFor()
+  await web.getByRole('button', { name: 'View order' }).click()
+  const details = web.getByRole('dialog')
+  await details.getByText('9,608,000 KHR', { exact: true }).waitFor()
+  await details.getByText('2 returned · 1 cancelled').waitFor()
+  await web.keyboard.press('Escape')
+  await web.getByLabel('Filter orders').selectOption('Active')
+  await web.getByText('No orders in this view.').waitFor()
+  await web.getByLabel('Filter orders').selectOption('Returns')
+  await web.getByRole('button', { name: /BB-7291/ }).waitFor()
   // A cookie alone cannot authenticate a form submission without our client header.
   assert.equal(await web.evaluate(async () =>
     (await fetch('/api/v1/auth/logout', { method: 'POST' })).status), 401)
@@ -58,9 +74,31 @@ export async function browserAccounts(t, query) {
   assert.equal(await admin.getByText('Inventory dashboard').count(), 0)
   await query(`INSERT commerce.seller_roles(seller_id, account_id, role_name)
     SELECT s.id,a.id,'inventory' FROM commerce.sellers s CROSS JOIN commerce.accounts a
-    WHERE a.email='admin-test@example.test' AND s.name='Circuit Hub'`)
+    WHERE a.email='admin-test@example.test' AND s.name IN ('Circuit Hub','Byte Works');
+    INSERT commerce.purchase_orders(seller_id,warehouse_id,supplier_id,reference,expected_on)
+      SELECT seller_id, warehouse_id, supplier_id, 'PO-TEST', expected_on FROM commerce.purchase_orders WHERE reference='PO-8101';
+    INSERT commerce.purchase_lines(warehouse_id,purchase_id,position_id,ordered,unit_cost_khr)
+      SELECT po.warehouse_id,po.id,d.position_id,12,2500000
+      FROM commerce.purchase_orders po JOIN commerce.inventory_dashboard d ON d.warehouse_id=po.warehouse_id
+      WHERE po.reference='PO-TEST' AND d.sku='NB-14';`)
   await admin.getByRole('button', { name: 'Check access again' }).click()
   await admin.getByRole('heading', { name: 'Inventory dashboard' }).waitFor()
+  const seller = admin.getByLabel('Seller', { exact: true })
+  await seller.selectOption({ label: 'Byte Works' })
+  await admin.getByText('No stock positions yet.').waitFor()
+  await seller.selectOption({ label: 'Circuit Hub' })
+  await admin.getByLabel('Warehouse', { exact: true }).selectOption({ label: 'Phnom Penh · BKK1' })
+  await admin.getByRole('button', { name: /Incoming units.*12/ }).click()
+  await admin.getByRole('button', { name: /NovaBook 14/ }).click()
+  await admin.getByRole('dialog').getByText('PO-TEST').waitFor()
+  await admin.getByRole('button', { name: 'Close' }).click()
+  await admin.getByLabel('Stock status').selectOption('Out of stock')
+  await admin.getByText('Arc Mouse').waitFor()
+  assert.equal(await admin.getByText('NovaBook 14').count(), 0)
+  await admin.getByLabel('Search product or SKU').fill('NB-14')
+  await admin.getByText('No products match these filters.').waitFor()
+  await admin.getByRole('button', { name: 'Clear filters' }).click()
+  await admin.getByText('NovaBook 14').waitFor()
   await query(`DELETE FROM commerce.seller_roles WHERE account_id = (
     SELECT id FROM commerce.accounts WHERE email='admin-test@example.test')`)
   await admin.reload()

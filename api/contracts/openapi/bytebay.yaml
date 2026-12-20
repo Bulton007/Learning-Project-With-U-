@@ -171,6 +171,12 @@ paths:
                 items:
                   type: object
                   properties:
+                    status:
+                      type: string
+                      enum: [Confirmed, Preparing, In transit, Partially delivered, Delivered, Cancelled, Partially returned, Returned]
+                    filtered_count:
+                      type: integer
+                      description: Number of orders matching the view before pagination.
                     order_id:
                       type: string
                       format: uuid
@@ -221,6 +227,94 @@ paths:
           type: integer
           default: 0
           minimum: 0
+      - in: query
+        name: view
+        schema:
+          type: string
+          default: All
+          enum: [All, Active, Delivered, Cancelled, Returns]
+  /saved-items:
+    get:
+      operationId: mySavedItems
+      responses:
+        '200':
+          description: Up to eight recent saved products with current seller prices and availability
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sku_id:
+                      type: string
+                      format: uuid
+                    sku:
+                      type: string
+                    name:
+                      type: string
+                    category:
+                      type: string
+                    seller:
+                      type: string
+                    price_khr:
+                      type: string
+                      pattern: ^[0-9]+$
+                    active:
+                      type: boolean
+                    in_stock:
+                      type: boolean
+        '401':
+          description: Missing or invalid session
+        '503':
+          description: Service temporarily unavailable
+  /sellers/{sellerId}/stock-summary:
+    get:
+      operationId: stockSummary
+      parameters:
+      - in: path
+        name: sellerId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Totals per warehouse before inventory searches, status filters and paging
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    warehouse_id:
+                      type: string
+                      format: uuid
+                    name:
+                      type: string
+                    code:
+                      type: string
+                    positions:
+                      type: integer
+                    available:
+                      type: string
+                      pattern: ^[0-9]+$
+                    incoming:
+                      type: string
+                      pattern: ^[0-9]+$
+                    low_stock:
+                      type: integer
+                    out_of_stock:
+                      type: integer
+        '400':
+          description: Invalid seller ID
+        '401':
+          description: Missing or invalid session
+        '403':
+          description: Missing seller permission
+        '503':
+          description: Service temporarily unavailable
   /sellers/{sellerId}/inventory:
     get:
       operationId: sellerInventory

@@ -2,11 +2,11 @@
 
 A PC and accessories store with separate customer and staff apps. The project includes
 two React dashboards with light and dark themes and a [SQL Server database](backend/services/commerce/db/).
-The dashboards still use local sample data. The [Spring Boot API](api/) supports registration, sign-in and protected reads.
+The [Spring Boot API](api/) supports registration, sign-in and protected reads.
 
 ## Start locally
 
-Start the [Spring Boot API](api/README.md) with SQL Server migration 005 applied.
+Start the [Spring Boot API](api/README.md) with SQL Server migration 006 applied.
 Use Node.js 24 and npm. Run the following commands from the repository root.
 
 ```sh
@@ -31,9 +31,9 @@ Database checks use their own temporary database. They do not require starting t
 
 | Directory | Responsibility | Current state |
 | --- | --- | --- |
-| [shared](shared/auth/) | React account screens and session handling | Sign-up, sign-in and sign-out |
+| [shared](shared/) | React account and dashboard components | Sessions, protected reads and dialogs |
 | [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Search and filter stock |
-| [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Orders, tracking, saved gear and PC build |
+| [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Orders, tracking and saved gear |
 | [mobile](mobile/) | Flutter for Android and iOS | Source layout |
 | [api](api/) | Spring Boot and external contracts | Authentication, customer orders and seller inventory |
 | [backend](backend/) | Node.js commerce and optional Django reports | Stored procedures, stock ledger and Redis cache |
@@ -42,7 +42,7 @@ Database checks use their own temporary database. They do not require starting t
 
 ## Next development steps
 
-1. Replace the dashboard fixtures with protected orders and inventory from the [API](api/contracts/openapi/bytebay.yaml).
+1. Build product management and a staff workflow for receiving incoming stock.
 2. Add email verification, account recovery and multi-factor authentication for staff.
 3. Expose stock writes, shopping and checkout with server-side total validation.
 4. Build the Flutter flows against the same contracts. Add partner integrations only

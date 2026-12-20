@@ -51,13 +51,22 @@ export function commerce(pool, cache = null) {
         },
       })
     },
+    async summary(actorId, sellerId) {
+      const result = await scoped(actorId, sellerId).execute('commerce.GetStockSummary')
+      return result.recordset
+    },
+    async savedItems(actorId) {
+      const result = await actor(actorId).execute('commerce.GetSavedItems')
+      return result.recordset
+    },
     async incoming(actorId, sellerId, through = null) {
       const result = await scoped(actorId, sellerId).input('through', sql.Date, through)
         .execute('commerce.GetIncoming')
       return result.recordset
     },
-    async orders(actorId, offset = 0) {
+    async orders(actorId, offset = 0, view = 'All') {
       const result = await actor(actorId).input('offset', sql.Int, integer(offset, 0))
+        .input('view', sql.VarChar(16), string(view, 16))
         .execute('commerce.GetCustomerOrders')
       return result.recordset.map(({ items_json, ...order }) => ({
         ...order, items: JSON.parse(items_json || '[]'),

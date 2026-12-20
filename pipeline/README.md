@@ -36,3 +36,7 @@ script. Export `CHROME_BIN` as the full path to a Chrome or Chromium executable.
 CI runs this check on every PR. The test starts two Vite previews on loopback
 ports 4173 and 4174 and covers registration, validation, sign-in, cookie
 isolation, reload, role assignment and removal, and logout.
+
+The browser check also verifies empty and populated order history, original
+prices, returns, saved items, seller switching, warehouse filters, incoming
+shipments and stock searches. Only disposable test accounts receive fixtures.

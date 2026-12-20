@@ -1,8 +1,7 @@
 # ByteBay API
 
 Spring Boot and Spring Security serve the [OpenAPI contract](contracts/openapi/bytebay.yaml)
-under `/api/v1`. Only registration and login accept anonymous requests. The customer
-and admin dashboards still use sample data.
+under `/api/v1`. Only registration and login accept anonymous requests. The React dashboards use the same protected reads as other clients.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -11,7 +10,9 @@ and admin dashboards still use sample data.
 | POST | `/auth/browser` | Same credentials as login. Sets an HttpOnly session cookie and returns 204. Requires the client header below. |
 | GET | `/auth/me` | Read `sub` (UUID), `displayName`, `email` and `inventorySellers` (authorized IDs and names). |
 | POST | `/auth/logout` | Revoke this session immediately. Returns 204. |
-| GET | `/orders` | Read up to 25 of your orders, starting at `offset`. |
+| GET | `/orders` | Filter by `view` before reading up to 25 orders from `offset`. |
+| GET | `/saved-items` | Read your eight latest saved items with current availability and prices. |
+| GET | `/sellers/{sellerId}/stock-summary` | Read warehouse totals and low and out-of-stock position counts. |
 | GET | `/sellers/{sellerId}/inventory` | Filter stock by `warehouse`, `status` and `search`. Page with `offset` and `limit`. |
 | GET | `/sellers/{sellerId}/incoming` | Read outstanding deliveries, optionally up to `through` (YYYY-MM-DD). |
 
@@ -47,7 +48,7 @@ seller permissions return 403.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm run migrate --prefix backend/services/commerce`
-with the installer credentials to apply migrations through 005.
+with the installer credentials to apply migrations through 006.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,

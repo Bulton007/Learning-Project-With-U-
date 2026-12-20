@@ -144,7 +144,6 @@
 .account-error, .account-form .account-error { color: var(--alert); font-size: 14px; margin-top: 12px; }
 .account-header { padding: 20px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .account-name { margin-left: auto; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.account-preview { color: var(--muted); margin-top: 18px; font-size: 14px; }
 .access-check { margin: 12vh auto; text-align: center; }
 .access-check svg { margin: 0 auto 24px; color: var(--brand); }
 @media (max-width: 900px) {

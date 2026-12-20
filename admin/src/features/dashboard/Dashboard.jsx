@@ -1,72 +1,160 @@
-import { useState } from 'react'
-import { Boxes, CircleAlert, PackageOpen, Search, Truck } from 'lucide-react'
-import { filterInventory } from '../inventory/stock'
-import { inventory } from '../inventory/sample'
+import { useContext, useState } from 'react'
+import { Boxes, ChevronRight, CircleAlert, PackageOpen, Search, Truck, Warehouse } from 'lucide-react'
+import { Details, Pages, ReadState, Refresh, Session, useRead } from '../../../../shared/dashboard/reads'
+import { money } from '../../../../shared/dashboard/money'
+import { inventoryQuery, pageSize, totals } from '../inventory/stock'
 
-const sum = field => inventory.reduce((count, row) => count + row[field], 0)
 const stats = [
-  ['All', 'Available units', sum('available'), Boxes],
-  ['Low stock', 'Low stock SKUs', filterInventory(inventory, 'Low stock', '').length, CircleAlert],
-  ['Out of stock', 'Sold out SKUs', filterInventory(inventory, 'Out of stock', '').length, PackageOpen],
-  ['Incoming', 'Incoming units', sum('incoming'), Truck],
+  ['All', 'Available units', 'available', Boxes],
+  ['Low stock', 'Low stock', 'low_stock', CircleAlert],
+  ['Out of stock', 'Out of stock', 'out_of_stock', PackageOpen],
+  ['Incoming', 'Incoming units', 'incoming', Truck],
 ]
 const columns = [
-  ['onHand', 'On hand'], ['reserved', 'Reserved'], ['held', 'Held'],
+  ['on_hand', 'On hand'], ['reserved', 'Reserved'], ['held', 'Held'],
   ['available', 'Available'], ['incoming', 'Incoming'],
 ]
+const counts = new Intl.NumberFormat('en-US')
+const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const arrival = value => date.format(new Date(value))
+const warehouseName = row => row ? row.name + ' · ' + row.code : 'Warehouse unavailable'
 
-export default function Dashboard() {
-  const [view, setView] = useState('All')
-  const [query, setQuery] = useState('')
-  const rows = filterInventory(inventory, view, query)
+function StockDetails({ base, row, location, close }) {
+  const incoming = useRead(BigInt(row.incoming) > 0n ? base + 'incoming' : null)
+  const lines = incoming.rows?.filter(item => item.position_id === row.position_id)
+  return (
+    <Details title={row.name} close={close}>
+      <p className="text-sm text-muted">{row.sku} · {location}</p>
+      <p className="my-3 font-bold">{money(row.price_khr)} · {row.active ? row.status : 'Listing inactive'}</p>
+      <dl className="grid grid-cols-[1fr_auto] gap-2 border-y border-line py-4">
+        {[...columns, ['reorder_point', 'Reorder point']].map(([key, title]) =>
+          <div key={key} className="contents">
+            <dt className="text-sm text-muted">{title}</dt>
+            <dd className="text-right font-semibold">{counts.format(row[key])}</dd>
+          </div>)}
+      </dl>
+      <h3 className="mt-5 font-bold">Incoming shipments</h3>
+      {BigInt(row.incoming) === 0n || lines?.length === 0
+        ? <p className="mt-2 text-sm text-muted">No open shipments.</p>
+        : <ReadState read={incoming} noun="shipments"/>}
+      {lines?.map(line =>
+        <div key={line.purchase_line_id} className="mt-3 rounded-2xl bg-surface p-4 text-sm">
+          <div className="flex flex-wrap justify-between gap-2 font-semibold">
+            <span>{line.reference}</span><span>Expected {arrival(line.expected_on)}</span>
+          </div>
+          <p className="mt-1 text-muted">{line.ordered} ordered · {line.received} received · {line.outstanding} outstanding</p>
+        </div>)}
+    </Details>
+  )
+}
 
+function Inventory({ seller, chooseSeller, sellers }) {
+  const base = 'sellers/' + encodeURIComponent(seller.id) + '/'
+  const [warehouse, setWarehouse] = useState('')
+  const [status, setStatus] = useState('All')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const [selected, setSelected] = useState(null)
+  const summary = useRead(base + 'stock-summary')
+  const stock = useRead(base + inventoryQuery({ warehouse, status, search, page }), search ? 250 : 0)
+  const values = summary.rows && totals(summary.rows, warehouse)
+  const locations = new Map(summary.rows?.map(row => [row.warehouse_id, row]))
+  const selectedRow = stock.rows?.find(row => row.position_id === selected)
+  function filter(value) { setStatus(value); setPage(0) }
+  function clear() { filter('All'); setSearch(''); setWarehouse('') }
   return (
     <>
-      <p className="mt-9 text-xs font-bold uppercase tracking-widest text-brand">Operations</p>
-      <h1 className="mt-2 text-3xl sm:text-4xl">Inventory dashboard</h1>
-      <div className="my-7 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {stats.map(([filter, label, value, Icon]) => (
-          <button key={filter} aria-pressed={view === filter} onClick={() => setView(filter)}
-            className="rounded-2xl border border-line bg-panel p-4 text-left hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand/10 sm:p-6">
-            <span className="flex items-center justify-between gap-2 text-sm text-muted">
-              {label}<Icon size={20} className="shrink-0 text-brand" />
-            </span>
-            <strong className="mt-3 block text-3xl">{value}</strong>
-          </button>
-        ))}
-      </div>
-      <section className="rounded-3xl border border-line bg-panel p-4 sm:p-7">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h2 aria-live="polite" className="text-xl">{view === 'All' ? 'All stock' : view} · {rows.length} {rows.length === 1 ? 'SKU' : 'SKUs'}</h2>
-          <label className="flex w-full items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm focus-within:border-brand md:w-80">
-            <Search size={18} className="text-muted"/>
-            <input type="search" aria-label="Search product or SKU" placeholder="Search product or SKU"
-              value={query} onChange={e => setQuery(e.target.value)} className="w-full py-3 outline-none!"/>
-          </label>
+      <div className="my-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="mb-2 text-xs font-extrabold uppercase tracking-widest text-brand">Operations</p>
+          <h1 className="text-3xl sm:text-4xl">Inventory dashboard</h1>
         </div>
-        <ul>
-          {rows.map(row => (
-            <li key={row.sku} className="grid grid-cols-2 items-center gap-4 border-t border-line py-5 md:grid-cols-[1.6fr_4fr_1fr]">
-              <div><b>{row.name}</b><small className="block text-muted">{row.sku}</small></div>
-              <dl className="col-span-2 row-start-2 grid grid-cols-5 gap-1 md:col-span-1 md:row-start-auto">
-                {columns.map(([field, label]) => (
-                  <div key={field} className="text-center">
-                    <dt className="text-[10px] text-muted sm:text-xs">{label}</dt>
-                    <dd className={field === 'available' ? 'font-bold text-brand' : ''}>{row[field]}</dd>
-                  </div>
-                ))}
-              </dl>
-              <span className={'justify-self-end rounded-full bg-current/10 px-3 py-1.5 text-xs font-semibold ' +
-                (row.status === 'In stock' ? 'text-good' : 'text-alert')}>{row.status}</span>
-            </li>
-          ))}
-        </ul>
-        {!rows.length && <p className="my-10 text-center text-muted">No products match these filters.</p>}
-        <button className="mt-2 text-sm font-semibold text-brand" onClick={() => { setView('All'); setQuery('') }}>
-          Clear filters
-        </button>
+        <Refresh time={stock.time}/>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <select className="dash-select" aria-label="Seller" value={seller.id}
+          onChange={e => chooseSeller(e.target.value)}>
+          {sellers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+        <select className="dash-select" aria-label="Warehouse" value={warehouse}
+          onChange={e => { setWarehouse(e.target.value); setPage(0) }}>
+          <option value="">All warehouses</option>
+          {summary.rows?.map(row => <option key={row.warehouse_id} value={row.warehouse_id}>{warehouseName(row)}</option>)}
+        </select>
+      </div>
+      <ReadState read={summary} noun="warehouse totals"/>
+      {values && <>
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {stats.map(([filterName, label, field, Icon]) =>
+            <button key={field} aria-pressed={status === filterName} onClick={() => filter(filterName)}
+              className="rounded-2xl border border-line bg-panel p-4 text-left transition-colors hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand/10 sm:p-6">
+              <span className="flex items-center justify-between gap-2 text-sm font-semibold text-muted">
+                {label}<Icon size={19} className="shrink-0 text-brand"/>
+              </span>
+              <strong className="mt-3 block text-3xl tabular-nums">{counts.format(values[field])}</strong>
+            </button>)}
+        </div>
+        <p className="mt-3 text-xs text-muted">Totals cover the selected warehouses across all pages. Low and out-of-stock counts are per SKU per warehouse.</p>
+      </>}
+      <section className="mt-6 rounded-3xl border border-line bg-panel p-4 sm:p-7">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-xl">Stock positions</h2>
+          <div className="flex w-full flex-wrap gap-2 md:w-auto">
+            <label className="flex w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm focus-within:border-brand md:w-72">
+              <Search size={18} className="shrink-0 text-muted"/>
+              <input type="search" aria-label="Search product or SKU" placeholder="Search product or SKU"
+                maxLength={100} value={search} onChange={e => { setPage(0); setSearch(e.target.value) }}
+                className="min-w-0 grow py-3 outline-none!"/>
+            </label>
+            <select className="dash-select" aria-label="Stock status" value={status} onChange={e => filter(e.target.value)}>
+              {['All','In stock','Low stock','Out of stock','Incoming','On hold','Reserved'].map(label =>
+                <option key={label} value={label}>{label === 'All' ? 'All stock' : label}</option>)}
+            </select>
+            <button className="dash-action" onClick={clear}>Clear filters</button>
+          </div>
+        </div>
+        <ReadState read={stock} noun="inventory"/>
+        {stock.rows?.length === 0 && <div className="border-t border-line py-12 text-center text-muted" role="status">
+          <Warehouse className="mx-auto mb-3 text-brand" size={32}/>
+          {page || search || warehouse || status !== 'All' ? 'No products match these filters.' : 'No stock positions yet.'}
+        </div>}
+        {summary.rows && stock.rows?.slice(0, pageSize).map(row =>
+          <button key={row.position_id} onClick={() => setSelected(row.position_id)}
+            className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-t border-line py-5 text-left hover:text-brand md:grid-cols-[1.65fr_3fr_1fr]">
+            <span className="min-w-0">
+              <b>{row.name}</b>
+              <span className="mt-1 block text-xs text-muted">{row.sku} · {locations.get(row.warehouse_id)?.code}</span>
+              {!row.active && <span className="text-xs text-alert">Listing inactive</span>}
+            </span>
+            <span className="col-span-2 row-start-2 grid grid-cols-5 gap-1 md:col-span-1 md:row-start-auto">
+              {columns.map(([field, label]) =>
+                <span key={field} className="text-center">
+                  <span className="mb-1 block text-[10px] text-muted sm:text-xs">{label}</span>
+                  <span className={field === 'available' ? 'font-bold text-brand' : ''}>{counts.format(row[field])}</span>
+                </span>)}
+            </span>
+            <span className="flex items-center justify-end gap-1 text-right">
+              <span>
+                <span className={'inline-block rounded-full bg-current/10 px-3 py-1.5 text-xs font-bold ' +
+                  (row.status === 'In stock' ? 'text-good' : 'text-alert')}>{row.status}</span>
+                {row.next_arrival && <span className="mt-1 block text-xs text-muted">Due {arrival(row.next_arrival)}</span>}
+              </span>
+              <ChevronRight size={15} className="shrink-0 text-muted"/>
+            </span>
+          </button>)}
+        <Pages page={page} next={stock.rows?.length > pageSize} change={setPage}/>
       </section>
       <p className="mt-4 text-sm text-muted">Available units exclude reservations and holds. Incoming units count after receipt.</p>
+      {selectedRow && summary.rows && <StockDetails base={base} row={selectedRow}
+        location={warehouseName(locations.get(selectedRow.warehouse_id))} close={() => setSelected(null)}/>}
     </>
   )
+}
+
+export default function Dashboard() {
+  const { profile } = useContext(Session)
+  const sellers = profile.inventorySellers
+  const [chosen, chooseSeller] = useState('')
+  const seller = sellers.find(item => item.id === chosen) || sellers[0]
+  return <Inventory key={seller.id} seller={seller} sellers={sellers} chooseSeller={chooseSeller}/>
 }

@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@source "../../../shared/auth";
+@source "../../../shared";
 @theme inline {
   --color-surface: var(--surface);
   --color-panel: var(--panel);

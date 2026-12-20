@@ -1,3 +1,4 @@
+import { Session } from '../dashboard/reads'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { LoaderCircle, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react'
 import AccountForm from './AccountForm'
@@ -154,10 +155,9 @@ export default function AccountApp({ client, Dashboard }) {
       </header>
       {error && <p className="account-error" role="alert">{error}</p>}
       <main>
-        {permitted ? <>
-          <p className="account-preview">Dashboard preview · Sample data</p>
+        {permitted ? <Session.Provider value={{ client, profile, check }}>
           <Dashboard key={profile.sub}/>
-        </> : <div className="account-form access-check">
+        </Session.Provider> : <div className="account-form access-check">
           <ShieldCheck size={32}/>
           <h1>Staff access required</h1>
           <p>You’re signed in as {profile.email}. Ask your manager to give this account inventory access.</p>
