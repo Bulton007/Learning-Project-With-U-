@@ -3,7 +3,8 @@
 The [commerce database](services/commerce/db/) contains the SQL Server migrations,
 stored procedures, stock rules and relationship diagrams. The Node.js adapter in
 [service.js](services/commerce/src/inventory/service.js) binds typed parameters.
-The future Spring Boot API must authenticate the user and supply the actor ID.
+The [Spring Boot API](../api/) authenticates the user and supplies the actor ID
+to the [local commerce service](services/commerce/src/server.js).
 Never let a browser choose that ID or access database credentials.
 
 ## Read and write paths
@@ -48,5 +49,5 @@ export async function incomingPage(authenticatedAccountId, sellerId) {
 ```
 
 Close the pool and destroy the Redis client during service shutdown. The
-React dashboards still use sample data. HTTP endpoints, identity verification
-and external integrations are separate milestones. Reporting remains optional.
+React dashboards still use sample data. Email verification and
+external integrations are separate milestones. Reporting remains optional.

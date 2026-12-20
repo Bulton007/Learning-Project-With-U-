@@ -48,7 +48,9 @@ class AuthenticationTest {
         String shortPassword = """
             {"email":"buyer@example.test","displayName":"Buyer","password":"short"}
             """;
-        assertEquals(400, send("auth/register", shortPassword, null).statusCode());
+        var invalid = send("auth/register", shortPassword, null);
+        assertEquals(400, invalid.statusCode());
+        assertTrue(invalid.body().isEmpty());
         String sqlRole = """
             {"email":"buyer@example.test","displayName":"Buyer","password":"test phrase only for unit tests","role":"manager"}
             """;
@@ -62,6 +64,7 @@ class AuthenticationTest {
             {"email":"buyer@example.test","password":"arbitrary"}
             """, null);
         assertEquals(429, denied.statusCode());
+        assertEquals("60", denied.headers().firstValue("Retry-After").orElseThrow());
         verify(store, never()).login(anyString());
     }
 

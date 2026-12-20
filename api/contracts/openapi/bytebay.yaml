@@ -1,0 +1,363 @@
+openapi: 3.0.3
+info:
+  title: ByteBay API
+  version: 0.1.0
+servers:
+- url: http://127.0.0.1:8090/api/v1
+security:
+- bearer: []
+paths:
+  /auth/register:
+    post:
+      operationId: registerCustomer
+      responses:
+        '204':
+          description: Registration processed. Existing accounts are unchanged.
+        '400':
+          description: Invalid request
+        '429':
+          description: Rate limit reached. Retry after 60 seconds.
+        '503':
+          description: Service temporarily unavailable
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - email
+              - displayName
+              - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 320
+                displayName:
+                  type: string
+                  maxLength: 128
+                  minLength: 1
+                password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 15
+                  maxLength: 128
+  /auth/login:
+    post:
+      operationId: login
+      responses:
+        '200':
+          description: Opaque bearer token with lifetime in seconds
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  tokenType:
+                    type: string
+                    enum:
+                    - Bearer
+                  expiresIn:
+                    type: integer
+                    example: 1800
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid credentials or session
+        '429':
+          description: Rate limit reached. Retry after 60 seconds.
+        '503':
+          description: Service temporarily unavailable
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - email
+              - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 320
+                password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 1
+                  maxLength: 128
+  /auth/me:
+    get:
+      operationId: profile
+      responses:
+        '200':
+          description: Current account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sub:
+                    type: string
+                    format: uuid
+                  email:
+                    type: string
+                    format: email
+                    maxLength: 320
+                  displayName:
+                    type: string
+                    maxLength: 128
+                    minLength: 1
+        '401':
+          description: Missing or invalid credentials or session
+  /auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '204':
+          description: Current session revoked
+        '401':
+          description: Missing or invalid credentials or session
+  /orders:
+    get:
+      operationId: myOrders
+      responses:
+        '200':
+          description: Up to 25 of the signed-in customer’s orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    order_id:
+                      type: string
+                      format: uuid
+                    reference:
+                      type: string
+                    created_at:
+                      type: string
+                      format: date-time
+                    subtotal_khr:
+                      type: integer
+                    delivery_khr:
+                      type: string
+                      pattern: ^[0-9]+$
+                    total_khr:
+                      type: integer
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          description:
+                            type: string
+                          quantity:
+                            type: integer
+                          unit_price_khr:
+                            type: integer
+                          reserved:
+                            type: integer
+                          dispatched:
+                            type: integer
+                          delivered:
+                            type: integer
+                          returned:
+                            type: integer
+                          cancelled:
+                            type: integer
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid credentials or session
+        '503':
+          description: Service temporarily unavailable
+      parameters:
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+  /sellers/{sellerId}/inventory:
+    get:
+      operationId: sellerInventory
+      responses:
+        '200':
+          description: Current stock at authorized locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    position_id:
+                      type: string
+                      format: uuid
+                    warehouse_id:
+                      type: string
+                      format: uuid
+                    sku_id:
+                      type: string
+                      format: uuid
+                    sku:
+                      type: string
+                    name:
+                      type: string
+                    category:
+                      type: string
+                    active:
+                      type: boolean
+                    price_khr:
+                      type: string
+                      pattern: ^[0-9]+$
+                    on_hand:
+                      type: integer
+                    held:
+                      type: integer
+                    reserved:
+                      type: integer
+                    available:
+                      type: integer
+                    reorder_point:
+                      type: integer
+                    incoming:
+                      type: string
+                      pattern: ^[0-9]+$
+                    next_arrival:
+                      type: string
+                      format: date
+                      nullable: true
+                    status:
+                      type: string
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid credentials or session
+        '403':
+          description: Missing seller permission
+        '503':
+          description: Service temporarily unavailable
+      parameters:
+      - in: path
+        name: sellerId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      - in: query
+        name: warehouse
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: status
+        required: false
+        schema:
+          type: string
+          default: All
+          enum:
+          - All
+          - In stock
+          - Low stock
+          - Out of stock
+          - Incoming
+          - On hold
+          - Reserved
+  /sellers/{sellerId}/incoming:
+    get:
+      operationId: incomingStock
+      responses:
+        '200':
+          description: Outstanding purchase lines through the optional inclusive date
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    reference:
+                      type: string
+                    warehouse_id:
+                      type: string
+                      format: uuid
+                    purchase_line_id:
+                      type: string
+                      format: uuid
+                    position_id:
+                      type: string
+                      format: uuid
+                    sku:
+                      type: string
+                    expected_on:
+                      type: string
+                      format: date-time
+                    ordered:
+                      type: integer
+                    received:
+                      type: integer
+                    outstanding:
+                      type: integer
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid credentials or session
+        '403':
+          description: Missing seller permission
+        '503':
+          description: Service temporarily unavailable
+      parameters:
+      - in: path
+        name: sellerId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: through
+        required: false
+        schema:
+          type: string
+          format: date
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque

@@ -106,7 +106,9 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, asy
   await query("UPDATE commerce.accounts SET disabled_at=NULL WHERE email='shopper@example.test'")
   await call('/auth/me', 401, last.accessToken)
 
-  // Put an existing one-minute login window at its ceiling without a burst of requests.
-  await query('UPDATE commerce.auth_windows SET attempts=10 WHERE attempts BETWEEN 3 AND 9')
-  await call('/auth/login', 429, null, user)
+  // Exercise the actual per-email window, including case normalization.
+  const invalid = { email: 'unknown@example.test', password: secret() }
+  for (let i = 0; i < 10; i++) await call('/auth/login', 401, null, invalid)
+  await call('/auth/login', 429, null, { ...invalid, email: invalid.email.toUpperCase() })
+  await call('/auth/login', 200, null, user)
 })

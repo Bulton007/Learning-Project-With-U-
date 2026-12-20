@@ -8,6 +8,8 @@ configuration and price. A stock position is one SKU in one warehouse.
 
 ```mermaid
 erDiagram
+  accounts ||--o| password_credentials : authenticates
+  accounts ||--o{ access_sessions : opens
   accounts ||--o{ seller_roles : has
   sellers ||--o{ seller_roles : scopes
   accounts ||--o{ saved_items : saves
@@ -26,8 +28,10 @@ erDiagram
 
 Composite keys keep a seller's warehouse, SKU and supplier together. Codes are
 unique within a seller. The same account can buy products and hold separate
-staff roles at different sellers. Procedures check active accounts and role assignments. The API must authenticate callers.
-There are no passwords or sign-in endpoints in this milestone.
+staff roles at different sellers. Procedures check active accounts and role assignments. The [API](../../../../api/) authenticates callers through a dedicated SQL user
+in the `bytebay_auth` role. Migration 004 grants this role execute access to
+registration, login lookup, throttling and session procedures. Existing accounts
+without credentials cannot be claimed through public registration.
 
 ## Orders, payments and movements
 
