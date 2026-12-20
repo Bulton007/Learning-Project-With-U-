@@ -6,11 +6,24 @@ The [Spring Boot API](api/) supports registration, sign-in, protected reads and 
 
 ## Start locally
 
-Start the [Spring Boot API](api/README.md) with SQL Server migrations through 010 applied.
-Use Node.js 24 and npm. Run the following commands from the repository root.
+Use Node.js 24 or a compatible newer version. From the repository root,
+install the admin, web and commerce workspaces with one command. This includes
+the SQL Server driver (`mssql`) and Redis client.
 
 ```sh
 npm ci
+```
+
+For a new database, follow the [local database setup](docker/README.md).
+For an existing database, set the SQL installer environment in this terminal
+and run `npm run migrate`. This applies pending migrations through 010. On
+Windows the same commands work in PowerShell from the folder containing this
+README. If a dependency is missing after pulling changes, rerun the root
+`npm ci` before migrating.
+
+Start the [commerce service and Spring Boot API](api/README.md), then run
+
+```sh
 npm run check
 npm run dev:web
 ```

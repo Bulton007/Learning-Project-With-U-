@@ -11,8 +11,9 @@ With Java 21 and Maven 3.9, run `mvn -f api/pom.xml verify` from the repository
 root. This runs HTTP tests with a simulated auth store and creates the runnable
 JAR used by the integration script. Leave loopback ports 8090 and 8091 free.
 
-From the repository root run `npm ci --prefix backend/services/commerce` and
-`npm test --prefix backend/services/commerce` for cache unit tests.
+From the repository root run `npm ci` to install all three workspaces. Run
+`npm test -w @bytebay/commerce` for cache tests. The root tests also import the
+migration entry point without opening a database connection.
 
 With Docker Compose and Bash, after reviewing the SQL Server Developer license,
 run `ACCEPT_EULA=Y bash pipeline/test-commerce.sh`. The script creates a unique

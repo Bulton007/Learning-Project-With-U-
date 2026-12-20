@@ -33,7 +33,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: backend/services/commerce/package-lock.json
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -42,9 +41,8 @@ jobs:
           cache-dependency-path: api/pom.xml
       - name: Build Spring Boot API and run HTTP tests
         run: mvn --batch-mode --no-transfer-progress -f api/pom.xml verify
-      - run: npm ci --prefix backend/services/commerce
-      - run: npm test --prefix backend/services/commerce
       - run: npm ci
+      - run: npm test -w @bytebay/commerce
       - run: npm run build
       - name: Test React sign-in, SQL Server procedures and Redis
         env:
