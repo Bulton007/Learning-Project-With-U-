@@ -11,7 +11,47 @@ On Linux, set `API_BIND` to the host gateway address reachable from the containe
 and restrict inbound connections to the local Docker network. If the API is
 bound to loopback, use the Vite development servers on the host instead.
 
-## SQL Server and Redis for local development
+## Windows first run with PowerShell
+
+Use this option for a new local development database. It runs SQL Server 2022
+Developer and Redis in a dedicated Compose project named `bytebay-local`.
+You do not need to install SQL Server separately. Use an x86-64 machine with
+[Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+running Linux containers. Review the [Microsoft license](https://aka.ms/useterms)
+before accepting the prompt. Run these commands from the repository root.
+
+```powershell
+docker info
+npm ci
+npm run db:setup
+```
+
+The installer checks Docker, creates private local credentials, waits for SQL
+Server and Redis, applies migrations and provisions the two application roles.
+The ports are 14333 for SQL Server and 16379 for Redis on 127.0.0.1.
+The generated credentials are in `$HOME\.bytebay\local-sql.json` outside the
+repository. Keep the file private. Keep it with the database volume when
+moving or backing up the setup. Losing the file does not reset the SQL login.
+
+To start the API and commerce service, install Java 21 and Maven 3.9 and run
+
+```powershell
+mvn -f api/pom.xml verify
+npm run dev:services
+```
+
+Run `npm run dev:web` and `npm run dev:admin` in separate terminals. Press
+Ctrl+C to stop each process. Run `npm run db:stop` to stop the two containers
+without deleting data. Run `npm run db:setup` to restart or update the
+database. It reuses the passwords and data. When no SQL environment settings
+are present, `npm run migrate` also works against this running local profile.
+
+If Docker is missing or stopped, install or open Docker Desktop and wait for
+`docker info` to report a running engine. If a port is occupied or an existing
+volume has no matching credentials, check your other local services and
+restore the original credentials before continuing. Do not delete the volume.
+
+## Manual SQL Server and Redis setup for local development
 
 Use Linux containers on x86-64 with Docker Compose v2, Node.js 24 and Bash.
 The optional overlay uses SQL Server 2022 Developer and a separate Redis cache.

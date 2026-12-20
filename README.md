@@ -14,7 +14,16 @@ the SQL Server driver (`mssql`) and Redis client.
 npm ci
 ```
 
-For a new database, follow the [local database setup](docker/README.md).
+For a fresh Windows installation, start Docker Desktop in Linux container
+mode and run the following command. It creates the development database,
+starts Redis and applies the migrations. No SQL account is required in advance.
+
+```powershell
+npm run db:setup
+```
+
+See the [local setup guide](docker/README.md) for prerequisites and startup.
+
 For an existing database, set the SQL installer environment in this terminal
 and run `npm run migrate`. This applies pending migrations through 011. On
 Windows the same commands work in PowerShell from the folder containing this

@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import sql from 'mssql'
+import { migrationEnvironment } from './local-profile.js'
 import { openDatabase } from '../src/connection.js'
 
 const directory = new URL('./migrations/', import.meta.url)
@@ -40,6 +41,12 @@ export async function migrate(pool) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    Object.assign(process.env, migrationEnvironment(process.env))
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
   const name = process.env.SQL_DATABASE || 'ByteBay'
   if (!/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(name) || /^(master|tempdb|model|msdb)$/i.test(name)) {
     throw new Error('Choose a dedicated database name')

@@ -16,6 +16,9 @@
     "test": "node --test pipeline/tests/*.test.mjs",
     "check": "npm test && npm run build",
     "migrate": "npm run migrate --workspace @bytebay/commerce --",
+    "db:setup": "node backend/services/commerce/db/local.js setup",
+    "db:stop": "node backend/services/commerce/db/local.js stop",
+    "dev:services": "node backend/services/commerce/db/local.js services",
     "dev:commerce": "npm start --workspace @bytebay/commerce"
   },
   "devDependencies": {
