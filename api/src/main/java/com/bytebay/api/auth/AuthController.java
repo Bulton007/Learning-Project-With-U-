@@ -5,7 +5,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.util.Map;
+import java.util.List;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthentication;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +30,12 @@ class AuthController {
 
     private final AuthService auth;
 
-    AuthController(AuthService auth) {
+    private final BrowserSessions browser;
+    private final AuthStore store;
+
+    AuthController(AuthService auth, BrowserSessions browser, AuthStore store) {
+        this.browser = browser;
+        this.store = store;
         this.auth = auth;
     }
 
@@ -44,14 +51,29 @@ class AuthController {
         return new Session(token, "Bearer", AuthService.LIFETIME);
     }
 
+    @PostMapping("/browser")
+    ResponseEntity<Void> browserLogin(@Valid @RequestBody Credentials input, HttpServletRequest request) {
+        String name = browser.requireClient(request);
+        String token = auth.login(request.getRemoteAddr(), input.email(), input.password());
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, browser.cookie(name, token).toString()).build();
+    }
+
+    record Profile(String sub, String displayName, String email, List<AuthStore.Seller> inventorySellers) {}
+
     @GetMapping("/me")
-    Map<String, Object> profile(BearerTokenAuthentication session) {
-        return session.getTokenAttributes();
+    Profile profile(BearerTokenAuthentication session) {
+        var attributes = session.getTokenAttributes();
+        return new Profile(session.getName(), (String) attributes.get("displayName"),
+            (String) attributes.get("email"), store.inventorySellers(session.getName()));
     }
 
     @PostMapping("/logout")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void logout(BearerTokenAuthentication session) {
+    ResponseEntity<Void> logout(BearerTokenAuthentication session, HttpServletRequest request) {
         auth.logout(session.getToken().getTokenValue());
+        var response = ResponseEntity.noContent();
+        if (request.getHeader(HttpHeaders.AUTHORIZATION) == null) {
+            response.header(HttpHeaders.SET_COOKIE, browser.cookie(browser.requireClient(request), "").toString());
+        }
+        return response.build();
     }
 }

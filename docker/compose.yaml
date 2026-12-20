@@ -6,6 +6,8 @@ services:
       dockerfile: docker/frontend.Dockerfile
       args:
         APP: web
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8080:8080"
   admin:
@@ -14,5 +16,7 @@ services:
       dockerfile: docker/frontend.Dockerfile
       args:
         APP: admin
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8081:8080"

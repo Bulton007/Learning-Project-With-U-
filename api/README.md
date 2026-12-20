@@ -8,13 +8,30 @@ and admin dashboards still use sample data.
 | --- | --- | --- |
 | POST | `/auth/register` | Send JSON with `email`, `displayName` and a 15–128 character `password`. Returns 204 for a new customer or an unchanged existing account. |
 | POST | `/auth/login` | Send `email` and `password` as JSON. Returns `accessToken`, `tokenType` and `expiresIn` in seconds. |
-| GET | `/auth/me` | Read the authenticated account's `sub` (UUID), `displayName` and `email`. |
+| POST | `/auth/browser` | Same credentials as login. Sets an HttpOnly session cookie and returns 204. Requires the client header below. |
+| GET | `/auth/me` | Read `sub` (UUID), `displayName`, `email` and `inventorySellers` (authorized IDs and names). |
 | POST | `/auth/logout` | Revoke this session immediately. Returns 204. |
 | GET | `/orders` | Read up to 25 of your orders, starting at `offset`. |
 | GET | `/sellers/{sellerId}/inventory` | Filter stock by `warehouse`, `status` and `search`. Page with `offset` and `limit`. |
 | GET | `/sellers/{sellerId}/incoming` | Read outstanding deliveries, optionally up to `through` (YYYY-MM-DD). |
 
-Pass the token in the `Authorization: Bearer <accessToken>` header. Keep it out
+## Browser clients
+
+The React apps call `/api/v1/` on their own origin through Vite or Nginx.
+They send `X-ByteBay-Client` set to `web` or `admin` for a separate HttpOnly,
+SameSite=Strict session in each app. Cookies alone are ignored. The custom
+header requires a preflight across origins. Keep CORS disabled on this API
+and both proxies. Never inject this header on behalf of a caller. It selects
+a cookie and confers no permissions.
+
+Cookies default to Secure with a `__Host-` prefix. For loopback HTTP development
+only, set `BROWSER_COOKIE_SECURE=false` before starting the JAR. In production,
+use HTTPS and separate hosts for the storefront and admin. The UI checks the
+session after refresh, on focus and once a minute while visible.
+
+## Bearer clients
+
+Mobile and other API clients use `/auth/login`. Pass the token in the `Authorization: Bearer <accessToken>` header. Keep it out
 of URLs and logs. Login creates a 30-minute session. Sign in again after expiry.
 SQL Server stores a SHA-256 digest of each random token and an Argon2id password
 hash. Disabling an account invalidates all of its sessions.
@@ -30,7 +47,7 @@ seller permissions return 403.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm run migrate --prefix backend/services/commerce`
-with the installer credentials to apply migration 004.
+with the installer credentials to apply migrations through 005.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,
@@ -61,7 +78,7 @@ SQL_USER=bb_commerce SQL_PASSWORD="$commerce_password" \
   REDIS_URL="redis://127.0.0.1:${REDIS_PORT:-6379}" REDIS_PASSWORD="$redis_password" \
   node backend/services/commerce/src/server.js &
 commerce_pid=$!
-AUTH_SQL_USER=bb_auth AUTH_SQL_PASSWORD="$auth_password" java -jar api/target/bytebay-api.jar
+BROWSER_COOKIE_SECURE=false AUTH_SQL_USER=bb_auth AUTH_SQL_PASSWORD="$auth_password" java -jar api/target/bytebay-api.jar
 # After stopping Java with Ctrl+C
 kill "$commerce_pid"
 unset COMMERCE_SECRET commerce_password auth_password redis_password SQL_TRUST_LOCAL_CERT
@@ -82,5 +99,4 @@ through one address. The per-minute limits are 60 attempts per client address
 across registration and login, and 10 per normalized email per operation.
 A 429 response includes a 60-second retry delay.
 
-Email ownership verification, recovery, staff MFA and dashboard sign-in screens
-are still pending. The API currently exposes read-only commerce operations.
+Email ownership verification, recovery and staff MFA are still pending. The API currently exposes read-only commerce operations.

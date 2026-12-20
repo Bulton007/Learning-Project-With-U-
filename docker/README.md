@@ -5,7 +5,11 @@ The store runs at http://localhost:8080/dashboard and admin at http://localhost:
 Run `docker compose -f docker/compose.yaml down` to stop the stack.
 
 Each service builds one npm workspace and serves static assets on port 8080 inside the container.
-Only the loopback interface is published. The admin demo has no authentication.
+Only the loopback interface is published. Both frontends proxy `/api/` to
+`host.docker.internal:8090`. Start [Spring Boot](../api/README.md) separately.
+On Linux, set `API_BIND` to the host gateway address reachable from the containers
+and restrict inbound connections to the local Docker network. If the API is
+bound to loopback, use the Vite development servers on the host instead.
 
 ## SQL Server and Redis for local development
 

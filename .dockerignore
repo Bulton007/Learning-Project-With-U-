@@ -5,6 +5,8 @@
 !web/
 !admin/**
 !web/**
+!shared/
+!shared/**
 !docker/
 !docker/nginx/
 !docker/nginx/default.conf

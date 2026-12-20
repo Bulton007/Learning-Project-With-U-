@@ -44,7 +44,10 @@ jobs:
         run: mvn --batch-mode --no-transfer-progress -f api/pom.xml verify
       - run: npm ci --prefix backend/services/commerce
       - run: npm test --prefix backend/services/commerce
-      - name: Test SQL Server procedures and Redis
+      - run: npm ci
+      - run: npm run build
+      - name: Test React sign-in, SQL Server procedures and Redis
         env:
           ACCEPT_EULA: Y
+          CHROME_BIN: /usr/bin/google-chrome
         run: bash pipeline/test-commerce.sh

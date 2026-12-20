@@ -27,3 +27,12 @@ history, duplicate payments and an offline cache. The final test starts Spring
 and Node with separate restricted SQL logins and checks registration, login,
 customer order isolation, seller access changes, logout, expiry, account
 disablement and rate limiting through the public API.
+
+## Browser integration
+
+To exercise the production React bundles with real Spring Boot and SQL Server
+sessions, run `npm ci` and `npm run build` at the root before the integration
+script. Export `CHROME_BIN` as the full path to a Chrome or Chromium executable.
+CI runs this check on every PR. The test starts two Vite previews on loopback
+ports 4173 and 4174 and covers registration, validation, sign-in, cookie
+isolation, reload, role assignment and removal, and logout.

@@ -96,4 +96,43 @@ class AuthenticationTest {
         assertEquals(204, send("auth/logout", "", token).statusCode());
         verify(store).revoke(digest);
     }
+
+    @Test
+    void browserSessionRequiresClientHeaderAndUsesSecureCookie() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(store.allow(any(), anyInt())).thenReturn(true);
+        when(store.login(EMAIL)).thenReturn(Optional.of(new AuthStore.Login(id, encoder.encode(PASSWORD))));
+        when(store.issue(eq(id), any(), anyInt())).thenReturn(true);
+        String body = """
+            {"email":"buyer@example.test","password":"test phrase only for unit tests"}
+            """;
+        String base = "http://127.0.0.1:" + port + "/api/v1/auth/";
+        assertEquals(400, send("auth/browser", body, null).statusCode());
+        verifyNoInteractions(store);
+        var request = HttpRequest.newBuilder(URI.create(base + "browser"))
+            .header("X-ByteBay-Client", "web").header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        var login = http.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(204, login.statusCode());
+        assertTrue(login.body().isEmpty());
+        String cookie = login.headers().firstValue("set-cookie").orElseThrow();
+        assertTrue(cookie.startsWith("__Host-bytebay-web="));
+        for (String flag : new String[]{"HttpOnly", "Secure", "SameSite=Strict", "Max-Age=1800", "Path=/"}) {
+            assertTrue(cookie.contains(flag), flag);
+        }
+        String pair = cookie.split(";")[0];
+        byte[] digest = AuthService.digest(pair.split("=")[1]);
+        when(store.resolve(digest)).thenReturn(Optional.of(new AuthStore.Account(id, EMAIL, "Buyer")));
+        var me = HttpRequest.newBuilder(URI.create(base + "me")).header("Cookie", pair);
+        assertEquals(401, http.send(me.build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+        me.setHeader("X-ByteBay-Client", "admin");
+        assertEquals(401, http.send(me.build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+        me.setHeader("X-ByteBay-Client", "web");
+        assertEquals(200, http.send(me.build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+        var logout = me.uri(URI.create(base + "logout")).POST(HttpRequest.BodyPublishers.noBody()).build();
+        var response = http.send(logout, HttpResponse.BodyHandlers.discarding());
+        assertEquals(204, response.statusCode());
+        assertTrue(response.headers().firstValue("set-cookie").orElseThrow().contains("Max-Age=0"));
+        verify(store).revoke(digest);
+    }
 }
