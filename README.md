@@ -1,7 +1,7 @@
 # ByteBay
 
 A PC and accessories store with separate customer and staff apps. The project includes
-two React dashboards with light and dark themes and a [PostgreSQL schema](backend/services/commerce/db/).
+two React dashboards with light and dark themes and a [SQL Server database](backend/services/commerce/db/).
 The dashboards still use local sample data. No real customers, credentials, payments or inventory writes are involved.
 
 ## Start locally
@@ -33,14 +33,14 @@ Database checks use their own temporary database. They do not require starting t
 | [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Orders, tracking, saved gear and PC build |
 | [mobile](mobile/) | Flutter for Android and iOS | Source layout |
 | [api](api/) | Spring Boot and external contracts | Source and test layout |
-| [backend](backend/) | Node.js commerce and optional Django reports | Commerce schema, ledger and reporting layout |
-| [docker](docker/) | Local containers and Nginx | Two frontends and optional PostgreSQL |
-| [pipeline](pipeline/) | Tests and build checks | Dashboard and PostgreSQL integration checks |
+| [backend](backend/) | Node.js commerce and optional Django reports | Stored procedures, stock ledger and Redis cache |
+| [docker](docker/) | Local containers and Nginx | Two frontends, SQL Server 2022 and Redis |
+| [pipeline](pipeline/) | Tests and build checks | Dashboard, SQL Server and Redis checks |
 
 ## Next development steps
 
 1. Define the Spring Boot API contract, authentication and seller-scoped access checks.
-2. Connect the commerce service to the stock ledger and validate checkout totals.
+2. Expose commerce operations through authenticated endpoints and validate checkout totals.
 3. Connect the dashboards to authenticated services, then add shopping and checkout.
 4. Build the Flutter flows against the same contracts. Add partner integrations only
    after defining test credentials and failure handling.

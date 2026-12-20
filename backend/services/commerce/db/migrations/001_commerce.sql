@@ -143,8 +143,10 @@ CREATE TABLE commerce.order_lines (
   reserved integer NOT NULL DEFAULT 0 CHECK (reserved >= 0),
   cancelled integer NOT NULL DEFAULT 0 CHECK (cancelled >= 0),
   dispatched integer NOT NULL DEFAULT 0 CHECK (dispatched >= 0),
-  delivered integer NOT NULL DEFAULT 0 CHECK (delivered BETWEEN 0 AND dispatched),
-  returned integer NOT NULL DEFAULT 0 CHECK (returned BETWEEN 0 AND delivered),
+  delivered integer NOT NULL DEFAULT 0,
+  returned integer NOT NULL DEFAULT 0,
+  CONSTRAINT delivery_limit CHECK (delivered BETWEEN 0 AND dispatched),
+  CONSTRAINT return_limit CHECK (returned BETWEEN 0 AND delivered),
   CONSTRAINT order_limit CHECK (reserved + cancelled + dispatched <= quantity),
   UNIQUE (position_id, id)
 );

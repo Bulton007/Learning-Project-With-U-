@@ -7,10 +7,16 @@ configuration on pull requests and pushes to main. There is no deployment job.
 
 ## Database job
 
-Run `bash pipeline/test-database.sh` with Bash, PostgreSQL 17 client tools and a
-disposable local PostgreSQL 17 server. Configure standard libpq connection settings
-(`PGHOST`, `PGPORT`, `PGUSER` and a password file if needed). The test account needs
-database and role creation rights. The script creates an isolated database, applies
-migrations twice, exercises constraints and a restricted writer, races two checkouts
-for a single unit and drops only the database it created. CI uses a fresh service
-container with test-only credentials.
+From the repository root run `npm ci --prefix backend/services/commerce` and
+`npm test --prefix backend/services/commerce` for cache unit tests.
+
+With Docker Compose and Bash, after reviewing the SQL Server Developer license,
+run `ACCEPT_EULA=Y bash pipeline/test-commerce.sh`. The script creates a unique
+Compose project with generated local passwords and temporary ports. It installs
+the schema twice, runs integration tests against SQL Server 2022 and Redis
+and removes only that test project and its volume on exit. Use this script
+for integration tests. The fixtures are intended for an empty test database.
+
+The tests cover access to cached reads, cache hits and invalidation, duplicate
+receipts, rejected batches, stock lifecycle, competing reservations, customer
+history, duplicate payments and an offline cache.

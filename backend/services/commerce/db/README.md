@@ -1,7 +1,7 @@
 # Commerce database
 
-PostgreSQL 17 stores money in whole Cambodian riel and timestamps as
-`timestamptz`. A product represents a model. A SKU represents one seller's
+SQL Server 2022 stores money in whole Cambodian riel and timestamps as
+UTC `datetime2(3)`. A product represents a model. A SKU represents one seller's
 configuration and price. A stock position is one SKU in one warehouse.
 
 ## Catalog, access and supply
@@ -26,7 +26,7 @@ erDiagram
 
 Composite keys keep a seller's warehouse, SKU and supplier together. Codes are
 unique within a seller. The same account can buy products and hold separate
-staff roles at different sellers. Roles are data for the future API to enforce.
+staff roles at different sellers. Procedures check active accounts and role assignments. The API must authenticate callers.
 There are no passwords or sign-in endpoints in this milestone.
 
 ## Orders, payments and movements
@@ -71,43 +71,57 @@ on purchase lines. It contributes to availability only after a receipt.
 | deliver | 0 | 0 | 0 | Confirm delivery of shipped units |
 | return | +n | 0 | +n | Put delivered units on inspection hold |
 
-Insert one `stock_movements` row per event, with a stable UUID, a reason and the
-authenticated actor. Reference the matching purchase or order line where required.
-Balances start at zero. The insert trigger updates line and stock counters inside
-the transaction. Invalid quantities roll back the insert. Use one transaction for
-all lines of a bundle, sorted by position ID. Retry a deadlocked transaction as a unit.
+## Stored procedures
 
-For a duplicate UUID, check that the original event matches the request before
-returning success. Never edit posted history. The future service must validate
-the caller's seller membership or order ownership and prevent access across
-sellers. Grant only the narrow writer privileges needed by that service.
+The trusted backend supplies the authenticated account ID. Grant its database
+user membership in `commerce_runtime` only. That role can execute procedures and
+use the table type. It has no direct table access. Keep schema migrations and
+user provisioning on a separate administrative connection.
+
+| Procedure | Inputs and result |
+| --- | --- |
+| `commerce.GetInventoryRevision` | Checks active seller membership and returns the seller's current cache revision via an output parameter. |
+| `commerce.GetInventory` | Lists stock by seller, warehouse, status and product or SKU search. Pages contain up to 100 positions. |
+| `commerce.GetIncoming` | Lists outstanding shipments ordered by expected date, optionally through a cutoff date. |
+| `commerce.GetCustomerOrders` | Returns 25 orders for the current customer with original prices and JSON line details. |
+| `commerce.PostStockMovements` | Accepts one action and a table of up to 100 events. Returns the number applied, or zero for a replay. |
+
+Managers can perform all stock actions for their seller. Inventory staff can
+receive or cancel supply, adjust, hold, clear holds and inspect returns.
+Fulfillment staff handle order events. Customers can reserve or cancel their
+own order lines. Finance alone does not grant warehouse access.
+
+For example, in a development database containing an active inventory manager,
+set the parameters to that account and seller before running the following query.
+
+```sql
+EXEC commerce.GetInventory @actor_id = @staff, @seller_id = @seller,
+    @status = 'Incoming', @search = N'NB-14', @offset = 0, @limit = 25;
+```
+
+To receive three units against an open purchase line, pass the same event ID
+when retrying the request. Use a different ID for a new receipt.
+
+```sql
+DECLARE @batch commerce.MovementBatch;
+INSERT INTO @batch (event_id, position_id, units, purchase_line_id, reason)
+VALUES (@receipt_id, @position, 3, @purchase_line, N'Delivery note 104');
+EXEC commerce.PostStockMovements @actor_id = @staff, @kind = 'receive', @events = @batch;
+```
+
+Use stable UUIDs per event. The procedure locks positions in a consistent order
+and updates the ledger, lines and positions in one transaction. If any component
+fails, the transaction rolls back. Retrying identical events returns zero.
+Reusing IDs for different data or mixing old and new IDs fails. The procedure
+rolls back the enclosing transaction on error. Retry the entire transaction
+after a deadlock. Never reuse a failed request's IDs for different inputs.
 
 ## Install and verify
 
-From the repository root, use the [Compose instructions](../../../../docker/README.md)
-or set libpq connection settings for an empty development database and run
-
-```sh
-psql -X -f backend/services/commerce/db/migrate.sql
-psql -X -c 'TABLE commerce.schema_migrations'
-```
-
-The installer runs in one transaction with an advisory lock. Add new numbered
-migration files and register them in `migrate.sql` without editing applied versions.
-The optional `grant-writer.sql` takes `-v writer=existing_service_role` and grants
-a trusted backend role read access to stock views and permission to append events.
-It does not remove any existing grants. Use a role with no direct table writes.
-The owner and any application roles must be separate.
-
-For local inspection, substitute the current seller ID in a bound query.
-The dashboard exposes quantity, next expected arrival and replenishment status.
-
-```sql
-SELECT warehouse_id, sku, name, available, reserved, held, incoming, next_arrival, status
-FROM commerce.inventory_dashboard
-WHERE seller_id = $1 AND (available <= reorder_point OR incoming > 0)
-ORDER BY available, next_arrival NULLS LAST, sku;
-```
-
-See [the database checks](../../../../pipeline/README.md) for the isolated fixtures,
-negative cases, and concurrent reservation test. Production migrations create no demo data.
+See [local setup](../../../../docker/README.md) and [integration tests](../../../../pipeline/README.md).
+The Node installer accepts a fresh SQL Server database. It applies numbered
+SQL files in order under a transaction-scoped application lock, recording each
+filename in `commerce.schema_migrations`. Add a new numbered script to change
+an installed database. A standalone GO line separates batches. The installer
+creates no accounts, demo products or sample orders. Development fixtures only
+run in the disposable test project.
