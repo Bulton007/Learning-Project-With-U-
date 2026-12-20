@@ -40,13 +40,15 @@ function Hardware({ admin }) {
   )
 }
 
-export default function AccountApp({ client, Dashboard }) {
+export default function AccountApp({ client, Dashboard, Storefront }) {
   const admin = client === 'admin'
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem('bytebay:mode') !== 'light' }
     catch { return true }
   })
   const [path, setPath] = useState(location.pathname)
+  const shopping = Storefront && (path === '/' || path === '/shop')
+  const resume = useRef(null)
   const [profile, setProfile] = useState(undefined)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -69,6 +71,7 @@ export default function AccountApp({ client, Dashboard }) {
       if (version.current === key) {
         setError('')
         setProfile(account)
+        if (afterLogin && resume.current) navigate('/shop', true)
       }
     } catch (err) {
       if (version.current !== key) return
@@ -79,7 +82,7 @@ export default function AccountApp({ client, Dashboard }) {
         setError(messageFor(err))
       }
     }
-  }, [client])
+  }, [client, navigate])
 
   useEffect(() => {
     check()
@@ -93,11 +96,15 @@ export default function AccountApp({ client, Dashboard }) {
 
   useEffect(() => {
     if (profile === undefined) return
+    if (shopping) {
+      document.title = 'Shop · ByteBay'
+      return
+    }
     const route = profile ? '/dashboard' : path === '/register' ? '/register' : '/login'
     navigate(route, true)
     const title = profile ? 'Dashboard' : route === '/register' ? 'Create account' : 'Sign in'
     document.title = title + ' · ByteBay' + (admin ? ' Admin' : '')
-  }, [path, profile, navigate, admin])
+  }, [path, profile, navigate, admin, shopping])
 
   useEffect(() => {
     if (!profile || busy) return
@@ -113,6 +120,7 @@ export default function AccountApp({ client, Dashboard }) {
   }, [profile, check, busy])
 
   async function logout() {
+    resume.current = null
     version.current++
     setBusy(true)
     setError('')
@@ -129,12 +137,23 @@ export default function AccountApp({ client, Dashboard }) {
 
   const theme = <button className="account-theme" aria-label={dark ? 'Light mode' : 'Dark mode'}
     onClick={() => setDark(!dark)}>{dark ? <Sun size={19}/> : <Moon size={19}/>}</button>
+  const shopLink = Storefront && <button className="dash-action" onClick={() => {
+    resume.current = null
+    navigate('/shop')
+  }}>Shop</button>
+  if (shopping && profile !== undefined) return (
+    <Session.Provider value={{ client, profile, check }}>
+      <Storefront key={profile?.sub || 'guest'} brand={<Brand/>} theme={theme}
+        accountError={error} dashboard={() => navigate('/dashboard')}
+        initial={resume.current} signIn={state => { resume.current = state; navigate('/login') }}/>
+    </Session.Provider>
+  )
   if (!profile) {
     return (
       <main className="account-shell">
         <Hardware admin={admin}/>
         <div className="account-content">
-          <header><Brand/>{theme}</header>
+          <header><Brand/>{shopLink}{theme}</header>
           {profile === undefined ? <div role="status" aria-label="Checking session"><LoaderCircle className="account-spin"/></div>
             : <AccountForm client={client} register={path === '/register'} navigate={navigate}
                 sessionError={error} clearSessionError={() => setError('')}
@@ -150,6 +169,7 @@ export default function AccountApp({ client, Dashboard }) {
       <header className="account-header">
         <Brand/>
         <span className="account-name">{profile.displayName}</span>
+        {shopLink}
         {theme}
         <button className="account-exit" onClick={logout} disabled={busy}><LogOut size={16}/>Sign out</button>
       </header>

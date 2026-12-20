@@ -14,6 +14,8 @@ erDiagram
   sellers ||--o{ seller_roles : scopes
   accounts ||--o{ saved_items : saves
   skus ||--o{ saved_items : identifies
+  accounts ||--o{ cart_items : selects
+  skus ||--o{ cart_items : identifies
   products ||--o{ skus : describes
   sellers ||--o{ skus : lists
   sellers ||--o{ warehouses : operates
@@ -88,12 +90,22 @@ user provisioning on a separate administrative connection.
 | `commerce.GetInventory` | Lists stock by seller, warehouse, status and product or SKU search. Pages contain up to 100 positions. |
 | `commerce.GetIncoming` | Lists outstanding shipments ordered by expected date, optionally through a cutoff date. |
 | `commerce.GetCustomerOrders` | Filters by fulfillment status before paging up to 25 orders with original prices and JSON line details. |
+| `commerce.BrowseCatalog` | Public active listings and single-SKU details. Reads sellable stock across warehouses directly from SQL. |
+| `commerce.CatalogOptions` | Public seller and brand options from active listings. |
+| `commerce.GetShoppingList` | Current prices, quantities and availability by account. |
+| `commerce.SetShoppingItem` | Save, remove or set an absolute quantity. Checks prior cart quantity and stock within one transaction. |
 | `commerce.GetSavedItems` | Returns the current customer's eight most recent saves, including inactive listings. |
 | `commerce.GetStockSummary` | Checks seller access and aggregates stock positions by warehouse, including empty warehouses. |
 | `commerce.ReadAdministration` | Reads a seller listing, suppliers, purchase lines or activity based on staff permissions. |
 | `commerce.ApplyAdministration` | Checks the signed-in role and writes a catalog change, supplier, purchase or stock transaction. |
 | `commerce.SetReorderPoint` | Updates one warehouse threshold only if the previous value still matches. Migration 008 logs the change and uses the existing stock revision trigger. |
 | `commerce.PostStockMovements` | Accepts one action and a table of up to 100 events. Returns the number applied, or zero for a replay. |
+
+Migration 009 adds listing timestamps, the `shop_listings` view and
+`cart_items`. Existing SKUs receive the migration timestamp, with ties broken
+by SKU ID. The view sums on-hand units less held and reserved quantities.
+Incoming purchase orders contribute only after receipt. Cart lines do not
+change this balance. Checkout must revalidate stock and price independently.
 
 Managers can perform all stock actions for their seller. Inventory staff can
 receive or cancel supply, adjust, hold, clear holds and inspect returns.

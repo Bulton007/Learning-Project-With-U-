@@ -1,6 +1,7 @@
+import { shopForGPU, inactiveListing } from './storefront.mjs'
 import assert from 'node:assert/strict'
 
-export async function manageInventory(page, query) {
+export async function manageInventory(page, query, shop) {
   const button = (name, scope = page) => scope.getByRole('button', { name, exact: true })
   const dialog = page.getByRole('dialog')
   const fill = (name, value) => dialog.getByLabel(name, { exact: true }).fill(value)
@@ -70,6 +71,7 @@ export async function manageInventory(page, query) {
   await page.getByText('Reorder point changed', { exact: true }).waitFor()
   await page.getByText('Inspection rack').waitFor()
   await page.getByText('WEB-901 · Delivery slip 12').waitFor()
+  await shopForGPU(shop)
   await page.setViewportSize({ width: 375, height: 780 })
   await button('Stock').click()
   await page.getByText('Aurora GPU', { exact: true }).click()
@@ -78,4 +80,5 @@ export async function manageInventory(page, query) {
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true)
   await save('Save product')
   await page.getByText('Listing inactive').waitFor()
+  await inactiveListing(shop)
 }

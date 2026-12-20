@@ -25,7 +25,7 @@ test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, asy
   const receipt = event(3, { purchaseLineId: purchaseId })
 
   await t.test('migrations are repeatable and the service role has no table writes', async () => {
-    assert.equal((await query('SELECT * FROM commerce.schema_migrations')).length, 8)
+    assert.equal((await query('SELECT * FROM commerce.schema_migrations')).length, 9)
     const [rights] = await query(`
       EXECUTE AS USER = 'test_writer';
       SELECT ISNULL(HAS_PERMS_BY_NAME('commerce.stock_positions','OBJECT','UPDATE'),0) AS directWrite,

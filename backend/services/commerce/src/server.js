@@ -33,6 +33,14 @@ export function createBridge(store, secret) {
       const input = JSON.parse(body)
       const { actorId, sellerId, warehouse, status, search, limit, offset, through, view } = input
       switch (req.url) {
+        case '/internal/catalog':
+          return reply(res, 200, await store.catalog(input))
+        case '/internal/catalog-options':
+          return reply(res, 200, await store.catalogOptions())
+        case '/internal/shopping-list':
+          return reply(res, 200, await store.shoppingList(actorId, input.list))
+        case '/internal/shopping-item':
+          return reply(res, 200, await store.setShoppingItem(actorId, input))
         case '/internal/administration':
           return reply(res, 200, await store.administration(actorId, sellerId, input))
         case '/internal/command':

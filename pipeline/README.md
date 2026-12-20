@@ -45,3 +45,10 @@ The [admin browser scenario](operations.mjs) creates a warehouse, a SKU,
 a supplier and a purchase order. It tests a partial receipt, a hold, resulting
 availability, journal entries and deactivation at mobile width. The API tests
 also reject over-receipts, stale edits, conflicting replays and seller mismatches.
+
+The [storefront browser scenario](storefront.mjs) follows the same SKU across
+the two apps. Receiving three units and holding one leaves two for sale. A
+customer searches and filters, checks specifications, saves the SKU, adds both
+units and reloads. After deactivation the SKU disappears from search and its
+cart line can be removed. The API suite also covers anonymous reads, private
+lists, invalid quantities, stale writes and retries.

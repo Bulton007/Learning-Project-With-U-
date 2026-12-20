@@ -48,5 +48,5 @@ export async function incomingPage(authenticatedAccountId, sellerId) {
 }
 ```
 
-Close the pool and destroy the Redis client during service shutdown. Warehouse summaries, customer orders and saved items are read directly from SQL Server. Email verification and
+Close the pool and destroy the Redis client during service shutdown. Warehouse summaries, customer orders, catalog listings, carts and wishlists are read directly from SQL Server. Email verification and
 external integrations are separate milestones. Reporting remains optional.

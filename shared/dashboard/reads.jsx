@@ -7,7 +7,7 @@ export const Session = createContext(null)
 // The shell replaces profile after each successful session check, including
 // on focus. Revalidate without flashing stale rows from a previous query.
 export function useRead(path, delay = 0) {
-  const { profile, client, check } = useContext(Session)
+  const { profile, client, check, revision } = useContext(Session)
   const [result, setResult] = useState(null)
   const [retry, setRetry] = useState(0)
   const denied = useRef(null)
@@ -18,6 +18,7 @@ export function useRead(path, delay = 0) {
       try {
         const response = await fetch('/api/v1/' + path, {
           headers: { 'X-ByteBay-Client': client },
+          credentials: path.startsWith('catalog') ? 'omit' : 'same-origin',
           cache: 'no-store',
           mode: 'same-origin',
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
@@ -42,7 +43,7 @@ export function useRead(path, delay = 0) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [path, profile, client, check, delay, retry])
+  }, [path, profile, client, check, delay, retry, revision])
 
   if (!path || result?.path !== path) return { pending: true }
   return { ...result, retry: () => { setResult(null); setRetry(n => n + 1) } }

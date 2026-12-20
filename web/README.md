@@ -1,9 +1,30 @@
 # Storefront
 
 Start [Spring Boot](../api/README.md), run `npm run dev:web` from the repository
-root and open [customer sign-in](http://localhost:5173/login) or
+root and open the [shop](http://localhost:5173/). The same storefront is also at
+`/shop`. Catalog browsing is public. An admin can create an active SKU, receive
+stock and add an HTTPS image URL. Missing or broken images use a category icon.
+The page checks for changes on focus and every minute while visible.
+
+Search by product name, SKU, brand or seller. Combine category, seller, brand,
+availability and inclusive KHR price filters. Results contain up to 12 listings
+per page. The details dialog loads specifications and current availability
+from the selected seller.
+
+## Accounts
+
+Open [customer sign-in](http://localhost:5173/login) or
 [registration](http://localhost:5173/register). Successful registration returns
 to sign-in. An existing account keeps its original password.
+
+When a guest signs in from the shop, the app returns to the selected product
+or list. Confirm the action there. The wishlist and cart follow the account
+across devices. Removing a product from one list leaves the other unchanged.
+
+The cart uses current prices, grouped by seller. If a listing becomes inactive
+or has too few available units, its entire line is excluded from the subtotal
+until the customer reduces the quantity or removes it. This step ends at the
+cart. No reservation, order or payment is created.
 
 The dashboard reads the signed-in customer's orders and eight most recently
 saved products. Filters apply to the entire order history before pagination

@@ -1,3 +1,4 @@
+import { guestShop } from './storefront.mjs'
 import { manageInventory } from './operations.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -46,6 +47,8 @@ export async function browserAccounts(t, query) {
   }
 
   const web = await open('web', 4173)
+  const shop = await context.newPage()
+  await guestShop(shop)
   await registerAndSignIn(web, 'web-test@example.test')
   await web.reload()
   await web.getByRole('heading', { name: 'My dashboard' }).waitFor()
@@ -100,7 +103,7 @@ export async function browserAccounts(t, query) {
   await admin.getByText('No products match these filters.').waitFor()
   await admin.getByRole('button', { name: 'Clear filters' }).click()
   await admin.getByText('NovaBook 14').waitFor()
-  await manageInventory(admin, query)
+  await manageInventory(admin, query, shop)
   await query(`DELETE FROM commerce.seller_roles WHERE account_id = (
     SELECT id FROM commerce.accounts WHERE email='admin-test@example.test')`)
   await admin.reload()

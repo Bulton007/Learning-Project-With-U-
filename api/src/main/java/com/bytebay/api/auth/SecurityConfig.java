@@ -27,6 +27,7 @@ class SecurityConfig {
             .logout(l -> l.disable())
             .authorizeHttpRequests(r -> r
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/catalog", "/api/v1/catalog/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                  "/api/v1/auth/browser").permitAll()
                 .requestMatchers("/api/v1/**").authenticated()
