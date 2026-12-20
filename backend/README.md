@@ -1,17 +1,32 @@
-# Internal services
+# ByteBay services
 
-The [commerce database](services/commerce/db/) contains the SQL Server migrations,
-stored procedures, stock rules and relationship diagrams. The Node.js adapter in
-[service.js](services/commerce/src/inventory/service.js) binds typed parameters.
-The [Spring Boot API](../api/) authenticates the user and supplies the actor ID
-to the [local commerce service](services/commerce/src/server.js).
-Never let a browser choose that ID or access database credentials.
+Run `npm run dev` from the root after [local setup](../docker/README.md).
+Both React clients send requests to the same [public contract](../api/README.md).
+
+| Process | Container port | Responsibility | SQL role |
+| --- | --- | --- | --- |
+| Spring gateway | 8090 | Validate requests, handle browser cookies, resolve identity and route operations | None |
+| Spring identity | 8094 | Register, sign in, resolve and revoke sessions, read seller memberships | `bytebay_auth` |
+| [Catalog](services/commerce/src/catalog/) | 8092 | Public products, filters, saved items and shopping lists | `bytebay_catalog` |
+| [Inventory](services/commerce/src/inventory/) | 8091 | Seller administration, purchasing and stock, optional Redis cache | `bytebay_inventory` |
+| [Orders](services/commerce/src/orders/) | 8093 | Checkout, reservations, customer history, seller fulfillment and cancellation | `bytebay_orders` |
+
+The two Spring profiles share a JAR. Each Node process loads its own routes
+and data access module. The [local Compose stack](../docker/services.yaml)
+exposes only the gateway to host applications. Each private service has its
+own gateway credential and SQL login. The gateway supplies the actor from
+the authenticated session. The client cannot choose it.
+
+The [database](services/commerce/db/) is still shared. This keeps order creation,
+reservations and inventory updates in the same SQL transaction. Schema changes
+and procedure signatures need coordination across services. The original
+combined service remains available for native installations.
 
 ## Read and write paths
 
 ```mermaid
 flowchart TD
-  A[Commerce service] -->|Inventory page| B[Check staff access and revision in SQL Server]
+  A[Inventory service] -->|Inventory page| B[Check staff access and revision in SQL Server]
   B -->|Authorized| C{Redis hit?}
   C -->|Yes| D[Return page]
   C -->|No| E[GetInventory]

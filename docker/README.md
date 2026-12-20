@@ -1,16 +1,5 @@
 # Local containers
 
-From the repository root run `docker compose -f docker/compose.yaml up --build`.
-The store runs at http://localhost:8080/shop and admin at http://localhost:8081/dashboard.
-Run `docker compose -f docker/compose.yaml down` to stop the stack.
-
-Each service builds one npm workspace and serves static assets on port 8080 inside the container.
-Only the loopback interface is published. Both frontends proxy `/api/` to
-`host.docker.internal:8090`. Start [Spring Boot](../api/README.md) separately.
-On Linux, set `API_BIND` to the host gateway address reachable from the containers
-and restrict inbound connections to the local Docker network. If the API is
-bound to loopback, use the Vite development servers on the host instead.
-
 ## Windows first run with PowerShell
 
 Use this option for a new local development database. It runs SQL Server 2022
@@ -23,33 +12,71 @@ before accepting the prompt. Run these commands from the repository root.
 ```powershell
 docker info
 npm ci
-npm run db:setup
+npm run dev
 ```
 
 The installer checks Docker, creates private local credentials, waits for SQL
-Server and Redis, applies migrations and provisions the two application roles.
+Server and Redis, applies migrations and provisions restricted logins for the services.
 The ports are 14333 for SQL Server and 16379 for Redis on 127.0.0.1.
 The generated credentials are in `$HOME\.bytebay\local-sql.json` outside the
 repository. Keep the file private. Keep it with the database volume when
 moving or backing up the setup. Losing the file does not reset the SQL login.
 
-To start the API and commerce service, install Java 21 and Maven 3.9 and run
+The launcher builds the two local images and runs five independent containers
+using [services.yaml](services.yaml). Only the gateway publishes an application
+port. You do not need a local JDK, Maven, SQL installation or a hand-written
+`.env` for this workflow. Use `npm run dev` again after pulling backend changes.
+Vite watches UI changes at 127.0.0.1 on ports 5173 and 5174.
+
+| Command | Effect |
+| --- | --- |
+| `npm run dev:up` | Set up the database, build and launch the five services, then wait for readiness. Leave existing Vite processes running. |
+| `npm run dev:stop` | Stop the local containers without removing the SQL volume. Use Ctrl+C for Vite. |
+| `npm run db:setup` | Start or update just SQL Server and Redis. |
+| `npm run migrate` | Apply migrations using explicit installer credentials or the running local profile when no SQL settings are present. |
+| `npm run db:stop` | Same as `npm run dev:stop`. |
+
+### Check a proxy failure
+
+In another PowerShell terminal run
 
 ```powershell
-mvn -f api/pom.xml verify
-npm run dev:services
+docker ps -a --filter label=com.docker.compose.project=bytebay-local
+curl.exe -i http://127.0.0.1:8090/api/v1/ready
+curl.exe -i http://127.0.0.1:5173/api/v1/catalog/options
 ```
 
-Run `npm run dev:web` and `npm run dev:admin` in separate terminals. Press
-Ctrl+C to stop each process. Run `npm run db:stop` to stop the two containers
-without deleting data. Run `npm run db:setup` to restart or update the
-database. It reuses the passwords and data. When no SQL environment settings
-are present, `npm run migrate` also works against this running local profile.
+A connection refusal means the gateway is unreachable. Start Docker Desktop
+and run `npm run dev:up`. HTTP 503 from readiness means a private dependency
+is unavailable. Inspect the service logs in Docker Desktop under `bytebay-local`.
+HTTP 204 means the gateway and private services can reach SQL Server.
+Expect HTTP 200 for catalog options, even on a fresh store with no listings.
+A guest gets HTTP 401 for `/api/v1/auth/me` until sign-in.
+
+### Native compatibility mode
+
+To use the original two application processes instead, run `npm run db:setup`,
+build with `mvn -f api/pom.xml verify` (Java 21 and Maven 3.9), then run
+`npm run dev:services`. Use `npm run dev:web` and `npm run dev:admin` in
+separate terminals. This mode also uses port 8090 and has no readiness route.
 
 If Docker is missing or stopped, install or open Docker Desktop and wait for
 `docker info` to report a running engine. If a port is occupied or an existing
 volume has no matching credentials, check your other local services and
 restore the original credentials before continuing. Do not delete the volume.
+
+## Optional static frontend containers
+
+From the repository root run `docker compose -f docker/compose.yaml up --build`.
+The store runs at http://localhost:8080/shop and admin at http://localhost:8081/dashboard.
+Run `docker compose -f docker/compose.yaml down` to stop the stack.
+
+Each service builds one npm workspace and serves static assets on port 8080 inside the container.
+Only the loopback interface is published. Both frontends proxy `/api/` to
+`host.docker.internal:8090`. Start [Spring Boot](../api/README.md) separately.
+On Linux, set `API_BIND` to the host gateway address reachable from the containers
+and restrict inbound connections to the local Docker network. If the API is
+bound to loopback, use the Vite development servers on the host instead.
 
 ## Manual SQL Server and Redis setup for local development
 

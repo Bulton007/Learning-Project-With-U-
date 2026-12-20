@@ -1,8 +1,7 @@
 # Operations
 
-Start [Spring Boot](../api/README.md) with migrations through 011 applied. Run
-`npm run dev:admin` from the repository root and open
-[staff sign-in](http://localhost:5174/login) or [registration](http://localhost:5174/register).
+Follow the [local setup guide](../docker/README.md) and run `npm run dev`
+from the root. Open [staff sign-in](http://127.0.0.1:5174/login) or [registration](http://127.0.0.1:5174/register).
 A customer can use their existing ByteBay account. New accounts start without staff privileges.
 
 ## Grant inventory access
