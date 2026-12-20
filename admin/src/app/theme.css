@@ -1,0 +1,31 @@
+@import "tailwindcss";
+@theme inline {
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-good: var(--good);
+  --color-alert: var(--alert);
+}
+:root {
+  color-scheme: light;
+  --surface: #f6f6fc; --panel: #ffffff; --ink: #1d1932; --line: #e0dff0;
+  --brand: #6240c6; --muted: #605e74; --good: #087356; --alert: #af422a;
+}
+:root.dark {
+  color-scheme: dark;
+  --surface: #0d0d15; --panel: #191924; --ink: #faf9ff; --line: #323141;
+  --brand: #c0adff; --muted: #b1b0c4; --good: #80e5bc; --alert: #ffb498;
+}
+body { background: var(--surface); color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+h1,h2 { letter-spacing: -.04em; font-weight: 700; }
+button,summary { cursor: pointer; }
+button:hover,summary:hover { filter: brightness(1.12); }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  main { animation: enter .35s ease-out; }
+  button,body { transition: background-color .2s, color .2s; }
+  @keyframes enter { from { opacity: 0; transform: translateY(7px); } }
+}
