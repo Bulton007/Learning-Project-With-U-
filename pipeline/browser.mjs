@@ -1,3 +1,4 @@
+import { manageInventory } from './operations.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -99,6 +100,7 @@ export async function browserAccounts(t, query) {
   await admin.getByText('No products match these filters.').waitFor()
   await admin.getByRole('button', { name: 'Clear filters' }).click()
   await admin.getByText('NovaBook 14').waitFor()
+  await manageInventory(admin, query)
   await query(`DELETE FROM commerce.seller_roles WHERE account_id = (
     SELECT id FROM commerce.accounts WHERE email='admin-test@example.test')`)
   await admin.reload()

@@ -21,6 +21,36 @@ export function commerce(pool, cache = null) {
   const actor = id => pool.request().input('actor_id', sql.UniqueIdentifier, uuid(id))
   const scoped = (id, seller) => actor(id).input('seller_id', sql.UniqueIdentifier, uuid(seller))
   return {
+    async administration(actorId, sellerId, { resource, targetId, offset = 0 }) {
+      const { recordset } = await scoped(actorId, sellerId)
+        .input('resource', sql.VarChar(32), string(resource, 32))
+        .input('target_id', sql.UniqueIdentifier, targetId == null ? null : uuid(targetId))
+        .input('offset', sql.Int, integer(offset, 0))
+        .execute('commerce.ReadAdministration')
+      return recordset.map(row => {
+        if (resource === 'product') return { ...row, specs: JSON.parse(row.specs) }
+        if (resource === 'purchases') return { ...row, expected_on: row.expected_on.toISOString().slice(0, 10) }
+        return row
+      })
+    },
+    async command(actorId, sellerId, { operation, targetId, requestId, data }) {
+      if (operation === 'reorder') {
+        const { recordset } = await scoped(actorId, sellerId)
+          .input('request_id', sql.UniqueIdentifier, uuid(requestId))
+          .input('position_id', sql.UniqueIdentifier, uuid(targetId))
+          .input('previous', sql.Int, integer(data.previous, 0))
+          .input('reorder', sql.Int, integer(data.reorderPoint, 0))
+          .execute('commerce.SetReorderPoint')
+        return recordset[0]
+      }
+      const { recordset } = await scoped(actorId, sellerId)
+        .input('operation', sql.VarChar(32), string(operation, 32))
+        .input('request_id', sql.UniqueIdentifier, uuid(requestId))
+        .input('target_id', sql.UniqueIdentifier, targetId == null ? null : uuid(targetId))
+        .input('payload', sql.NVarChar(sql.MAX), JSON.stringify(data))
+        .execute('commerce.ApplyAdministration')
+      return recordset[0]
+    },
     async inventory(actorId, sellerId, options = {}) {
       const seller = uuid(sellerId)
       const filters = {

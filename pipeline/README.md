@@ -40,3 +40,8 @@ isolation, reload, role assignment and removal, and logout.
 The browser check also verifies empty and populated order history, original
 prices, returns, saved items, seller switching, warehouse filters, incoming
 shipments and stock searches. Only disposable test accounts receive fixtures.
+
+The [admin browser scenario](operations.mjs) creates a warehouse, a SKU,
+a supplier and a purchase order. It tests a partial receipt, a hold, resulting
+availability, journal entries and deactivation at mobile width. The API tests
+also reject over-receipts, stale edits, conflicting replays and seller mismatches.

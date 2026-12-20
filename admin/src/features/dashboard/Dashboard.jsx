@@ -1,3 +1,4 @@
+import { Activity, Editor, Management, Navigation } from '../operations/Management'
 import { useContext, useState } from 'react'
 import { Boxes, ChevronRight, CircleAlert, PackageOpen, Search, Truck, Warehouse } from 'lucide-react'
 import { Details, Pages, ReadState, Refresh, Session, useRead } from '../../../../shared/dashboard/reads'
@@ -19,13 +20,36 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 const arrival = value => date.format(new Date(value))
 const warehouseName = row => row ? row.name + ' · ' + row.code : 'Warehouse unavailable'
 
-function StockDetails({ base, row, location, close }) {
+function StockDetails({ base, row, location, close, seller, open, multiple }) {
+  const product = useRead(base + 'products/' + row.sku_id)
+  const item = product.rows?.[0]
+  const [history, setHistory] = useState(false)
   const incoming = useRead(BigInt(row.incoming) > 0n ? base + 'incoming' : null)
   const lines = incoming.rows?.filter(item => item.position_id === row.position_id)
   return (
     <Details title={row.name} close={close}>
       <p className="text-sm text-muted">{row.sku} · {location}</p>
       <p className="my-3 font-bold">{money(row.price_khr)} · {row.active ? row.status : 'Listing inactive'}</p>
+      <ReadState read={product} noun="product"/>
+      {item && <div className="mb-4 flex items-center gap-4 text-sm">
+        {item.image_url?.startsWith('https://') && <img className="size-20 rounded-xl object-contain" alt={item.name}
+          src={item.image_url} referrerPolicy="no-referrer"/>}
+        <div>
+          <p>{item.brand && item.brand + ' · '}{item.category} · {item.warranty_months} months warranty</p>
+          {Object.entries(item.specs).map(([key, value]) =>
+            <p className="text-muted" key={key}>{key} · {String(value)}</p>)}
+        </div>
+      </div>}
+      <div className="op-buttons mb-4">
+        {seller.canManage && multiple &&
+          <button className="dash-action" onClick={() => open('position', row)}>Add to warehouse</button>}
+        {seller.canManage && item &&
+          <button className="dash-action" onClick={() => open('product', item)}>Edit product</button>}
+        {seller.canStock && <button className="dash-action"
+          onClick={() => open('reorder', { ...row, warehouse: location })}>Edit reorder point</button>}
+        {seller.canStock &&
+          <button className="op-primary" onClick={() => open('movement', { ...row, warehouse: location })}>Adjust stock</button>}
+      </div>
       <dl className="grid grid-cols-[1fr_auto] gap-2 border-y border-line py-4">
         {[...columns, ['reorder_point', 'Reorder point']].map(([key, title]) =>
           <div key={key} className="contents">
@@ -43,23 +67,47 @@ function StockDetails({ base, row, location, close }) {
             <span>{line.reference}</span><span>Expected {arrival(line.expected_on)}</span>
           </div>
           <p className="mt-1 text-muted">{line.ordered} ordered · {line.received} received · {line.outstanding} outstanding</p>
+          {seller.canStock && <button className="dash-action mt-3"
+            onClick={() => open('movement', { ...line, name: row.name, warehouse: location }, 'receive')}>Receive</button>}
         </div>)}
+      {seller.canStock && <button className="dash-action mt-5" aria-expanded={history}
+        onClick={() => setHistory(!history)}>{history ? 'Hide' : 'Show'} movement history</button>}
+      {history && <Activity base={base} positionId={row.position_id}/>}
     </Details>
   )
 }
 
 function Inventory({ seller, chooseSeller, sellers }) {
   const base = 'sellers/' + encodeURIComponent(seller.id) + '/'
+  const { check } = useContext(Session)
+  const [section, setSection] = useState('Stock')
+  const tab = seller.canStock ? section : 'Stock'
+  const [editor, setEditor] = useState(null)
+  const [notice, setNotice] = useState('')
   const [warehouse, setWarehouse] = useState('')
   const [status, setStatus] = useState('All')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState(null)
   const summary = useRead(base + 'stock-summary')
-  const stock = useRead(base + inventoryQuery({ warehouse, status, search, page }), search ? 250 : 0)
+  const stock = useRead(tab === 'Stock' ? base + inventoryQuery({ warehouse, status, search, page }) : null, search ? 250 : 0)
   const values = summary.rows && totals(summary.rows, warehouse)
   const locations = new Map(summary.rows?.map(row => [row.warehouse_id, row]))
   const selectedRow = stock.rows?.find(row => row.position_id === selected)
+  function open(type, row, action) {
+    setSelected(null)
+    setNotice('')
+    setEditor({ type, row, action })
+  }
+  function done() {
+    setNotice({
+      product: 'Product saved.', warehouse: 'Warehouse created.', position: 'Stock position added.',
+      reorder: 'Reorder point updated.', movement: 'Stock movement recorded.', supplier: 'Supplier saved.', purchase: 'Purchase order placed.',
+    }[editor.type])
+    if (editor.type === 'product' && !editor.row) clear()
+    setEditor(null)
+    check()
+  }
   function filter(value) { setStatus(value); setPage(0) }
   function clear() { filter('All'); setSearch(''); setWarehouse('') }
   return (
@@ -69,19 +117,25 @@ function Inventory({ seller, chooseSeller, sellers }) {
           <p className="mb-2 text-xs font-extrabold uppercase tracking-widest text-brand">Operations</p>
           <h1 className="text-3xl sm:text-4xl">Inventory dashboard</h1>
         </div>
-        <Refresh time={stock.time}/>
+        {tab === 'Stock' && <Refresh time={stock.time}/>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <select className="dash-select" aria-label="Seller" value={seller.id}
           onChange={e => chooseSeller(e.target.value)}>
           {sellers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <select className="dash-select" aria-label="Warehouse" value={warehouse}
+        {tab === 'Stock' && <select className="dash-select" aria-label="Warehouse" value={warehouse}
           onChange={e => { setWarehouse(e.target.value); setPage(0) }}>
           <option value="">All warehouses</option>
           {summary.rows?.map(row => <option key={row.warehouse_id} value={row.warehouse_id}>{warehouseName(row)}</option>)}
-        </select>
+        </select>}
       </div>
+      <Navigation seller={seller} tab={tab} warehouses={summary.rows} open={open}
+        choose={next => { setSection(next); setNotice('') }}/>
+      {notice && <p role="status" className="op-feedback">{notice}</p>}
+      {editor && <Editor editor={editor} base={base} warehouse={warehouse} warehouses={summary.rows || []}
+        close={() => setEditor(null)} done={done}/>}
+      {tab !== 'Stock' ? <Management tab={tab} base={base} open={open}/> : <>
       <ReadState read={summary} noun="warehouse totals"/>
       {values && <>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -146,7 +200,9 @@ function Inventory({ seller, chooseSeller, sellers }) {
       </section>
       <p className="mt-4 text-sm text-muted">Available units exclude reservations and holds. Incoming units count after receipt.</p>
       {selectedRow && summary.rows && <StockDetails base={base} row={selectedRow}
+        seller={seller} open={open} multiple={summary.rows.length > 1}
         location={warehouseName(locations.get(selectedRow.warehouse_id))} close={() => setSelected(null)}/>}
+      </>}
     </>
   )
 }

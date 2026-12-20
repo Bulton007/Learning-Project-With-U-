@@ -2,11 +2,11 @@
 
 A PC and accessories store with separate customer and staff apps. The project includes
 two React dashboards with light and dark themes and a [SQL Server database](backend/services/commerce/db/).
-The [Spring Boot API](api/) supports registration, sign-in and protected reads.
+The [Spring Boot API](api/) supports registration, sign-in, protected reads and seller-scoped stock changes.
 
 ## Start locally
 
-Start the [Spring Boot API](api/README.md) with SQL Server migration 006 applied.
+Start the [Spring Boot API](api/README.md) with SQL Server migrations through 008 applied.
 Use Node.js 24 and npm. Run the following commands from the repository root.
 
 ```sh
@@ -32,7 +32,7 @@ Database checks use their own temporary database. They do not require starting t
 | Directory | Responsibility | Current state |
 | --- | --- | --- |
 | [shared](shared/) | React account and dashboard components | Sessions, protected reads and dialogs |
-| [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Search and filter stock |
+| [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Products, warehouses, purchasing and stock history |
 | [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Orders, tracking and saved gear |
 | [mobile](mobile/) | Flutter for Android and iOS | Source layout |
 | [api](api/) | Spring Boot and external contracts | Authentication, customer orders and seller inventory |
@@ -42,9 +42,9 @@ Database checks use their own temporary database. They do not require starting t
 
 ## Next development steps
 
-1. Build product management and a staff workflow for receiving incoming stock.
+1. Connect the shopper catalog and product pages to active seller listings.
 2. Add email verification, account recovery and multi-factor authentication for staff.
-3. Expose stock writes, shopping and checkout with server-side total validation.
+3. Implement the cart and checkout with server-side total validation.
 4. Build the Flutter flows against the same contracts. Add partner integrations only
    after defining test credentials and failure handling.
 

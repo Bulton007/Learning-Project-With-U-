@@ -16,6 +16,33 @@ under `/api/v1`. Only registration and login accept anonymous requests. The Reac
 | GET | `/sellers/{sellerId}/inventory` | Filter stock by `warehouse`, `status` and `search`. Page with `offset` and `limit`. |
 | GET | `/sellers/{sellerId}/incoming` | Read outstanding deliveries, optionally up to `through` (YYYY-MM-DD). |
 
+## Admin operations
+
+Use the seller IDs from `GET /auth/me`. Each seller includes `canManage` for
+catalog and warehouse operations and `canStock` for purchasing and stock.
+The server rechecks the role on every request. All paths below follow
+`/api/v1/sellers/{sellerId}`. See the [OpenAPI schemas](contracts/openapi/bytebay.yaml)
+for field names and limits.
+
+| Path | Methods | Purpose |
+| --- | --- | --- |
+| `/warehouses` | POST | Create a warehouse. |
+| `/products` | POST | Create a listing and initial zero-stock position. |
+| `/products/{skuId}` | GET, PUT | Read listing details or replace editable fields. |
+| `/products/{skuId}/positions` | POST | Add the SKU at another warehouse. |
+| `/suppliers`, `/suppliers/{supplierId}` | GET and POST on collection, PUT on member | Read, create and edit suppliers. |
+| `/purchase-orders` | GET, POST | List lines or place a multi-line purchase order. |
+| `/stock-movements` | POST | Receive, cancel incoming, add, remove, hold or release units. |
+| `/positions/{positionId}/reorder-point` | PUT | Send the previous threshold and new reorder point. |
+| `/history` | GET | List activity or filter stock movements by `positionId`. |
+
+Send a fresh UUID in the `Idempotency-Key` header for every new admin write.
+On an uncertain response, retry the identical request with the same key.
+A successful response has `applied` equal to 1 for a new write or 0 for a replay.
+For PUT, copy the latest `edit_version` to the request's `version`. On HTTP 409,
+check the record, stock or order before sending a new command. History and
+purchase lines accept `offset` and return up to 25 rows with the matching total.
+
 ## Browser clients
 
 The React apps call `/api/v1/` on their own origin through Vite or Nginx.
@@ -48,7 +75,7 @@ seller permissions return 403.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm run migrate --prefix backend/services/commerce`
-with the installer credentials to apply migrations through 006.
+with the installer credentials to apply migrations through 008.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,
@@ -100,4 +127,4 @@ through one address. The per-minute limits are 60 attempts per client address
 across registration and login, and 10 per normalized email per operation.
 A 429 response includes a 60-second retry delay.
 
-Email ownership verification, recovery and staff MFA are still pending. The API currently exposes read-only commerce operations.
+Email ownership verification, recovery and staff MFA are still pending.

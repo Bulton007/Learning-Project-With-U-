@@ -130,8 +130,12 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, name]
+                      required: [id, name, canManage, canStock]
                       properties:
+                        canManage:
+                          type: boolean
+                        canStock:
+                          type: boolean
                         id:
                           type: string
                           format: uuid
@@ -479,8 +483,959 @@ paths:
         schema:
           type: string
           format: date
+  /sellers/{sellerId}/warehouses:
+    post:
+      operationId: createWarehouse
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseInput'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/products:
+    post:
+      operationId: createProduct
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewProduct'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/products/{skuId}:
+    get:
+      operationId: readProduct
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/skuId'
+      responses:
+        '200':
+          description: Matching records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductRecord'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '503':
+          $ref: '#/components/responses/Error503'
+    put:
+      operationId: editProduct
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/skuId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditProduct'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/products/{skuId}/positions:
+    post:
+      operationId: addStockPosition
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/skuId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionInput'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/suppliers:
+    get:
+      operationId: listSuppliers
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      responses:
+        '200':
+          description: Matching records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SupplierRecord'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createSupplier
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewSupplier'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/suppliers/{supplierId}:
+    put:
+      operationId: editSupplier
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/supplierId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditSupplier'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/purchase-orders:
+    get:
+      operationId: listPurchaseLines
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          default: 0
+      responses:
+        '200':
+          description: Matching records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PurchaseLine'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createPurchase
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseInput'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/positions/{positionId}/reorder-point:
+    put:
+      operationId: setReorderPoint
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/positionId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThresholdInput'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/stock-movements:
+    post:
+      operationId: recordMovement
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - $ref: '#/components/parameters/AdminKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockChange'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /sellers/{sellerId}/history:
+    get:
+      operationId: getActivity
+      parameters:
+      - $ref: '#/components/parameters/sellerId'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          default: 0
+      - in: query
+        name: positionId
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Matching records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminEvent'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '503':
+          $ref: '#/components/responses/Error503'
 components:
+  parameters:
+    AdminKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Use a fresh UUID for each action and reuse it for an identical retry.
+    sellerId:
+      in: path
+      name: sellerId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    skuId:
+      in: path
+      name: skuId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    supplierId:
+      in: path
+      name: supplierId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    positionId:
+      in: path
+      name: positionId
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Error400:
+      description: Invalid request
+    Error401:
+      description: Invalid session
+    Error403:
+      description: Missing seller permission
+    Error409:
+      description: Version, reference, request ID or stock conflict
+    Error413:
+      description: Request too large
+    Error503:
+      description: Service temporarily unavailable
   schemas:
+    WarehouseInput:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - code
+      properties:
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        code:
+          type: string
+          maxLength: 32
+          pattern: ^[A-Z0-9][A-Z0-9._-]{0,31}$
+    NewProduct:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - warehouseId
+      - reorderPoint
+      - name
+      - category
+      - priceKhr
+      - warrantyMonths
+      - active
+      - specs
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          pattern: ^[A-Z0-9][A-Z0-9._-]{1,63}$
+        warehouseId:
+          type: string
+          format: uuid
+        reorderPoint:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        category:
+          type: string
+          enum:
+          - desktop
+          - laptop
+          - component
+          - accessory
+          - furniture
+        brand:
+          type: string
+          maxLength: 128
+          nullable: true
+        priceKhr:
+          type: integer
+          minimum: 0
+          maximum: 999999999999
+        warrantyMonths:
+          type: integer
+          minimum: 0
+          maximum: 600
+        active:
+          type: boolean
+        imageUrl:
+          type: string
+          maxLength: 1024
+          format: uri
+          pattern: ^https://
+          nullable: true
+        specs:
+          type: object
+          maxProperties: 24
+          additionalProperties:
+            type: string
+            maxLength: 256
+            minLength: 1
+          description: Unique non-blank keys of up to 64 characters.
+    EditProduct:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - name
+      - category
+      - priceKhr
+      - warrantyMonths
+      - active
+      - specs
+      properties:
+        version:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        category:
+          type: string
+          enum:
+          - desktop
+          - laptop
+          - component
+          - accessory
+          - furniture
+        brand:
+          type: string
+          maxLength: 128
+          nullable: true
+        priceKhr:
+          type: integer
+          minimum: 0
+          maximum: 999999999999
+        warrantyMonths:
+          type: integer
+          minimum: 0
+          maximum: 600
+        active:
+          type: boolean
+        imageUrl:
+          type: string
+          maxLength: 1024
+          format: uri
+          pattern: ^https://
+          nullable: true
+        specs:
+          type: object
+          maxProperties: 24
+          additionalProperties:
+            type: string
+            maxLength: 256
+            minLength: 1
+          description: Unique non-blank keys of up to 64 characters.
+    PositionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - warehouseId
+      - reorderPoint
+      properties:
+        warehouseId:
+          type: string
+          format: uuid
+        reorderPoint:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    ThresholdInput:
+      type: object
+      additionalProperties: false
+      required:
+      - previous
+      - reorderPoint
+      properties:
+        previous:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        reorderPoint:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    ProductRecord:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - code
+      - name
+      - brand
+      - category
+      - price_khr
+      - warranty_months
+      - active
+      - image_url
+      - specs
+      - edit_version
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 64
+          pattern: ^[A-Z0-9][A-Z0-9._-]{1,63}$
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        brand:
+          type: string
+          maxLength: 128
+          nullable: true
+        category:
+          type: string
+          enum:
+          - desktop
+          - laptop
+          - component
+          - accessory
+          - furniture
+        price_khr:
+          type: string
+          pattern: ^[0-9]+$
+        warranty_months:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        active:
+          type: boolean
+        image_url:
+          type: string
+          maxLength: 1024
+          format: uri
+          pattern: ^https://
+          nullable: true
+        specs:
+          type: object
+          maxProperties: 24
+          additionalProperties:
+            type: string
+            maxLength: 256
+            minLength: 1
+          description: Unique non-blank keys of up to 64 characters.
+        edit_version:
+          type: string
+          format: uuid
+    NewSupplier:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - active
+      properties:
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        contact:
+          type: string
+          maxLength: 200
+          nullable: true
+        active:
+          type: boolean
+    EditSupplier:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - name
+      - active
+      properties:
+        version:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        contact:
+          type: string
+          maxLength: 200
+          nullable: true
+        active:
+          type: boolean
+    SupplierRecord:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - edit_version
+      - name
+      - contact
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        edit_version:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        contact:
+          type: string
+          maxLength: 200
+          nullable: true
+        active:
+          type: boolean
+    PurchaseInput:
+      type: object
+      additionalProperties: false
+      required:
+      - warehouseId
+      - supplierId
+      - reference
+      - expectedOn
+      - lines
+      properties:
+        warehouseId:
+          type: string
+          format: uuid
+        supplierId:
+          type: string
+          format: uuid
+        reference:
+          type: string
+          maxLength: 128
+          minLength: 1
+        expectedOn:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - positionId
+            - units
+            - unitCostKhr
+            properties:
+              positionId:
+                type: string
+                format: uuid
+              units:
+                type: integer
+                minimum: 1
+                maximum: 2147483647
+              unitCostKhr:
+                type: integer
+                minimum: 0
+                maximum: 999999999999
+          minItems: 1
+          maxItems: 25
+    PurchaseLine:
+      type: object
+      additionalProperties: false
+      required:
+      - reference
+      - expected_on
+      - supplier
+      - warehouse
+      - purchase_line_id
+      - position_id
+      - sku
+      - name
+      - ordered
+      - received
+      - cancelled
+      - outstanding
+      - unit_cost_khr
+      - total
+      properties:
+        reference:
+          type: string
+          maxLength: 128
+          minLength: 1
+        expected_on:
+          type: string
+          format: date
+        supplier:
+          type: string
+          maxLength: 128
+          minLength: 1
+        warehouse:
+          type: string
+          maxLength: 128
+          minLength: 1
+        purchase_line_id:
+          type: string
+          format: uuid
+        position_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          maxLength: 64
+          pattern: ^[A-Z0-9][A-Z0-9._-]{1,63}$
+        name:
+          type: string
+          maxLength: 128
+          minLength: 1
+        ordered:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        received:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        cancelled:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        outstanding:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        unit_cost_khr:
+          type: string
+          pattern: ^[0-9]+$
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    StockChange:
+      type: object
+      additionalProperties: false
+      required:
+      - positionId
+      - kind
+      - units
+      - reason
+      properties:
+        positionId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - adjust_in
+          - adjust_out
+          - hold
+          - clear_hold
+          - receive
+          - cancel_incoming
+        units:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reason:
+          type: string
+          maxLength: 300
+          minLength: 1
+        purchaseLineId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required for receive and cancel_incoming only.
+    AdminEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - event_id
+      - recorded_at
+      - actor_id
+      - actor
+      - kind
+      - units
+      - reason
+      - sku
+      - warehouse
+      - reference
+      - total
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        recorded_at:
+          type: string
+          format: date-time
+        actor_id:
+          type: string
+          format: uuid
+        actor:
+          type: string
+          maxLength: 128
+          minLength: 1
+        kind:
+          type: string
+          maxLength: 32
+        units:
+          type: integer
+          nullable: true
+        reason:
+          type: string
+          maxLength: 500
+        sku:
+          type: string
+          maxLength: 64
+          nullable: true
+        warehouse:
+          type: string
+          maxLength: 128
+          nullable: true
+        reference:
+          type: string
+          maxLength: 128
+          nullable: true
+        total:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    WriteResult:
+      type: object
+      additionalProperties: false
+      required:
+      - applied
+      properties:
+        applied:
+          type: integer
+          enum:
+          - 0
+          - 1
+          description: One for a new change, zero for a replay.
+        id:
+          type: string
+          format: uuid
     Credentials:
       type: object
       additionalProperties: false
