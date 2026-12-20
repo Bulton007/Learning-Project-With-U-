@@ -131,7 +131,7 @@ seller permissions return 403.
 
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
-For an existing installation, run `npm run migrate --prefix backend/services/commerce`
+For an existing installation, run `npm ci` at the repository root, then `npm run migrate`
 with the installer credentials to apply migrations through 010.
 
 Using a SQL Server administrator connection, create two SQL logins named

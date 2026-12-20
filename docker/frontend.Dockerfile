@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY admin/package.json ./admin/
 COPY web/package.json ./web/
-RUN npm ci
+RUN npm ci --workspace admin --workspace web --include-workspace-root
 ARG APP
 COPY shared/ ./shared/
 COPY ${APP}/ ./${APP}/

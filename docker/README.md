@@ -27,11 +27,11 @@ export SQL_PASSWORD REDIS_PASSWORD
 export REDIS_URL="redis://127.0.0.1:${REDIS_PORT:-6379}"
 compose=(docker compose -f docker/compose.yaml -f docker/database.yaml)
 "${compose[@]}" up -d --wait db redis
-npm ci --prefix backend/services/commerce
-npm run migrate --prefix backend/services/commerce -- --create
+npm ci
+npm run migrate -- --create
 ```
 
-The first run creates the database if needed. Run `npm run migrate --prefix backend/services/commerce`
+The first run creates the database if needed. Run `npm run migrate`
 for subsequent upgrades. The SQL volume persists. Redis can start empty.
 Set `SQL_PORT` and `REDIS_PORT` before starting to change the loopback ports
 (defaults 1433 and 6379). Keep the SQL password consistent when reusing a volume.
