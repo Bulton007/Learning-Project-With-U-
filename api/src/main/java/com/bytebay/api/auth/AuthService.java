@@ -1,5 +1,7 @@
 package com.bytebay.api.auth;
 
+import org.springframework.context.annotation.Profile;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -13,12 +15,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
-import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+@Profile("!gateway")
 @Service
-class AuthService implements OpaqueTokenIntrospector {
+class AuthService implements Identity {
     static final int LIFETIME = 1800;
     private final AuthStore store;
     private final PasswordEncoder encoder;
@@ -29,6 +32,11 @@ class AuthService implements OpaqueTokenIntrospector {
         this.store = store;
         this.encoder = encoder;
         this.dummy = encoder.encode(randomToken());
+    }
+
+    @Override
+    public List<AuthStore.Seller> inventorySellers(String id) {
+        return store.inventorySellers(id);
     }
 
     private String randomToken() {
@@ -55,12 +63,14 @@ class AuthService implements OpaqueTokenIntrospector {
         return normalized;
     }
 
-    void register(String address, String email, String name, String password) {
+    @Override
+    public void register(String address, String email, String name, String password) {
         String normalized = checkLimit(address, email, "register");
         store.register(normalized, name.strip(), encoder.encode(password));
     }
 
-    String login(String address, String email, String password) {
+    @Override
+    public String login(String address, String email, String password) {
         String normalized = checkLimit(address, email, "login");
         Optional<AuthStore.Login> account = store.login(normalized);
         // Unknown and disabled accounts also incur password verification work.
@@ -84,7 +94,8 @@ class AuthService implements OpaqueTokenIntrospector {
             java.util.List.of());
     }
 
-    void logout(String token) {
+    @Override
+    public void logout(String token) {
         store.revoke(digest(token));
     }
 }

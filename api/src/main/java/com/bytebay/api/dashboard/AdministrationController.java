@@ -1,5 +1,7 @@
 package com.bytebay.api.dashboard;
 
+import org.springframework.context.annotation.Profile;
+
 import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
@@ -12,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+@Profile("!identity")
 @RestController
 @RequestMapping(value = "/api/v1/sellers/{sellerId}", produces = MediaType.APPLICATION_JSON_VALUE)
 class AdministrationController {

@@ -1,11 +1,14 @@
 package com.bytebay.api.auth;
 
+import org.springframework.context.annotation.Profile;
+
 import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+@Profile("!gateway")
 @Repository
 class AuthStore {
     record Login(UUID id, String encodedPassword) {
@@ -17,6 +20,10 @@ class AuthStore {
 
     AuthStore(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    void ready() {
+        jdbc.queryForObject("SELECT 1", Integer.class);
     }
 
     boolean allow(byte[] bucket, int maximum) {

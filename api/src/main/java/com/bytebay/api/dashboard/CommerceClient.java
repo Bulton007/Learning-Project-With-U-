@@ -1,40 +1,65 @@
 package com.bytebay.api.dashboard;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+
+import com.bytebay.api.ServiceHttp;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
+@Profile("!identity")
 @Component
 final class CommerceClient {
-    private final RestClient client;
+    private final RestClient catalog;
+    private final RestClient inventory;
+    private final RestClient orders;
 
-    CommerceClient(@Value("${bytebay.commerce.port}") int port,
-                   @Value("${bytebay.commerce.secret}") String secret) {
-        if (!secret.matches("[A-Za-z0-9_-]{43,128}")) {
-            throw new IllegalArgumentException("Provide a random COMMERCE_SECRET of at least 32 bytes in base64url or hex");
+    CommerceClient(Environment env) {
+        if (env.acceptsProfiles(Profiles.of("gateway"))) {
+            catalog = service(env, "CATALOG", 8092);
+            inventory = service(env, "INVENTORY", 8091);
+            orders = service(env, "ORDERS", 8093);
+        } else {
+            // Existing native installations can still run the two-process stack.
+            catalog = inventory = orders = ServiceHttp.client(
+                "http://127.0.0.1:" + env.getRequiredProperty("bytebay.commerce.port"),
+                env.getRequiredProperty("bytebay.commerce.secret"));
         }
-        var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
-            .followRedirects(HttpClient.Redirect.NEVER).build();
-        var requests = new JdkClientHttpRequestFactory(http);
-        requests.setReadTimeout(Duration.ofSeconds(6));
-        client = RestClient.builder()
-            .requestFactory(requests)
-            .baseUrl("http://127.0.0.1:" + port)
-            .defaultHeaders(headers -> headers.setBearerAuth(secret))
-            .build();
+    }
+
+    private RestClient service(Environment env, String name, int port) {
+        return ServiceHttp.client(env.getProperty(name + "_URL", "http://127.0.0.1:" + port),
+            env.getRequiredProperty(name + "_SECRET"));
+    }
+
+    private RestClient route(String path) {
+        return switch (path) {
+            case "/internal/catalog", "/internal/catalog-options", "/internal/shopping-list",
+                 "/internal/shopping-item", "/internal/saved-items" -> catalog;
+            case "/internal/orders", "/internal/seller-orders", "/internal/seller-order-action",
+                 "/internal/checkout", "/internal/delivery" -> orders;
+            case "/internal/inventory", "/internal/administration", "/internal/command",
+                 "/internal/stock-summary", "/internal/incoming" -> inventory;
+            default -> throw new IllegalArgumentException("Unknown service operation");
+        };
+    }
+
+    void ready() {
+        for (var service : java.util.List.of(catalog, inventory, orders)) {
+            service.post().uri("/internal/ready").contentType(MediaType.APPLICATION_JSON)
+                .body(java.util.Map.of()).retrieve().toBodilessEntity();
+        }
     }
 
     String exchange(String endpoint, Object payload) {
         try {
-            return client.post().uri(endpoint).contentType(MediaType.APPLICATION_JSON)
+            return route(endpoint).post().uri(endpoint).contentType(MediaType.APPLICATION_JSON)
                 .body(payload).retrieve().body(String.class);
         } catch (RestClientResponseException ex) {
             throw new ResponseStatusException(switch (ex.getStatusCode().value()) {
