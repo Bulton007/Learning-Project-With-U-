@@ -1,6 +1,6 @@
 # Operations
 
-Start [Spring Boot](../api/README.md) with migrations through 010 applied. Run
+Start [Spring Boot](../api/README.md) with migrations through 011 applied. Run
 `npm run dev:admin` from the repository root and open
 [staff sign-in](http://localhost:5174/login) or [registration](http://localhost:5174/register).
 A customer can use their existing ByteBay account. New accounts start without staff privileges.
@@ -35,9 +35,9 @@ The API rechecks seller access on every read, including cached inventory.
 
 | Seller role | Actions available in this dashboard |
 | --- | --- |
-| Fulfillment | Read stock positions, product details and open shipments. |
-| Inventory | Also manage suppliers, create purchase orders, receive or cancel incoming units, adjust counts, manage holds, set reorder points and review history. |
-| Manager | Also create warehouses, add products, edit and deactivate listings, and add existing SKUs to new warehouses. |
+| Fulfillment | Read stock and process customer orders through delivery. |
+| Inventory | Read stock, manage suppliers, create purchase orders, receive or cancel incoming units, adjust counts, manage holds, set reorder points and review history. |
+| Manager | All inventory and fulfillment actions, catalog and warehouse management, cash collection, returns and refunds. |
 
 For a new development database, register a local account first. Verify the owner
 before assigning a role. Run this once as the installer, replacing the example
@@ -69,3 +69,27 @@ COMMIT;
 If a save times out, retry unchanged in the same form. If the form was closed,
 check history before entering the change again. After a conflicting edit,
 refresh and reopen the latest record before reapplying changes.
+
+## Customer orders
+
+Select a seller and open **Orders**. Search by order or tracking reference,
+filter by stage and select a shipment. The top cards show all-time figures for
+this seller, independent of the current filters. Net cash is collections less
+recorded refunds, including delivery. Cash due covers delivered shipments
+awaiting collection.
+
+1. Accept the order. Pick all listed items at the indicated warehouses.
+2. Mark the shipment packed. Enter a tracking reference when shipping.
+3. Confirm delivery. The customer can see the seller and tracking reference
+   on their dashboard. The address and phone leave the staff view after delivery.
+4. A manager records the full seller total after receiving cash. Enter the
+   exact amount and receipt reference. The order becomes paid after every
+   seller collects its share.
+5. For a full return, receive all items and give a reason. The ledger puts
+   them on inspection hold. After returning the cash, record the full amount
+   including this seller's delivery charge and the refund receipt reference.
+
+Actions apply to one seller's complete shipment. A customer can cancel the
+whole order until dispatch begins. The cash actions record completed offline
+transactions. They do not initiate payments or refunds. Use **Activity** in
+the order dialog to review who recorded each action.

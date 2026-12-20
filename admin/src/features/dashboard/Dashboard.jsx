@@ -1,3 +1,4 @@
+import Orders from '../orders/Orders'
 import { Activity, Editor, Management, Navigation } from '../operations/Management'
 import { useContext, useState } from 'react'
 import { Boxes, ChevronRight, CircleAlert, PackageOpen, Search, Truck, Warehouse } from 'lucide-react'
@@ -81,7 +82,8 @@ function Inventory({ seller, chooseSeller, sellers }) {
   const base = 'sellers/' + encodeURIComponent(seller.id) + '/'
   const { check } = useContext(Session)
   const [section, setSection] = useState('Stock')
-  const tab = seller.canStock ? section : 'Stock'
+  const tab = section === 'Orders' ? (seller.canFulfill ? section : 'Stock')
+    : seller.canStock ? section : 'Stock'
   const [editor, setEditor] = useState(null)
   const [notice, setNotice] = useState('')
   const [warehouse, setWarehouse] = useState('')
@@ -135,7 +137,7 @@ function Inventory({ seller, chooseSeller, sellers }) {
       {notice && <p role="status" className="op-feedback">{notice}</p>}
       {editor && <Editor editor={editor} base={base} warehouse={warehouse} warehouses={summary.rows || []}
         close={() => setEditor(null)} done={done}/>}
-      {tab !== 'Stock' ? <Management tab={tab} base={base} open={open}/> : <>
+      {tab === 'Orders' ? <Orders base={base} seller={seller}/> : tab !== 'Stock' ? <Management tab={tab} base={base} open={open}/> : <>
       <ReadState read={summary} noun="warehouse totals"/>
       {values && <>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">

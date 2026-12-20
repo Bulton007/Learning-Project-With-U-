@@ -70,13 +70,14 @@ and at most 100 warehouse allocations. The supported total is 1 through
 9,007,199,254,740,991 KHR. Delivery details belong in the authenticated JSON
 body. Keep them out of URLs and request logs.
 
-Cash collection, staff dispatch UI and provider settlement are separate work.
+Seller operations record offline cash activity. Provider settlement remains separate.
 The KHQR demo sends no request to a bank and cannot mark a payment paid.
 
 ## Admin operations
 
 Use the seller IDs from `GET /auth/me`. Each seller includes `canManage` for
-catalog and warehouse operations and `canStock` for purchasing and stock.
+catalog and warehouse operations, `canStock` for purchasing and stock, and
+`canFulfill` for seller order access.
 The server rechecks the role on every request. All paths below follow
 `/api/v1/sellers/{sellerId}`. See the [OpenAPI schemas](contracts/openapi/bytebay.yaml)
 for field names and limits.
@@ -132,7 +133,7 @@ seller permissions return 403.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm ci` at the repository root, then `npm run migrate`
-with the installer credentials to apply migrations through 010.
+with the installer credentials to apply migrations through 011.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,
@@ -185,3 +186,23 @@ across registration and login, and 10 per normalized email per operation.
 A 429 response includes a 60-second retry delay.
 
 Email ownership verification, recovery and staff MFA are still pending.
+
+## Seller orders
+
+Use the authenticated seller routes below with prefix `/api/v1/sellers/{sellerId}`.
+Both managers and fulfillment staff can read and advance COD shipments through
+delivery. Only managers can record collections, full returns and refunds.
+
+| Method and path | Result |
+| --- | --- |
+| GET `/orders` | 20 shipments per page with optional `stage`, reference `search` and `offset`. |
+| GET `/order-summary` | Counts and lifetime cash totals for this seller. |
+| GET `/orders/{orderId}` | This seller's items, amounts, destination while needed and activity log. |
+| POST `/orders/{orderId}/actions` | Record one action with an `Idempotency-Key` UUID. |
+
+Submit actions in sequence. Use an empty `note` for accept, pack and deliver.
+Supply the tracking reference for dispatch, the reason for return, and the cash
+receipt reference plus `amountKhr` for collect and refund. The submitted amount
+must equal the server's full seller share. The same UUID and body can be retried.
+A changed request or stale step returns 409. Customer delivery reads include
+per-seller tracking and totals without the internal activity log.

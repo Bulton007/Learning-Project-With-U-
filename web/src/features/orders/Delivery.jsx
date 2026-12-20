@@ -1,3 +1,4 @@
+import { money } from '../../../../shared/dashboard/money'
 import { useContext, useState } from 'react'
 import { ReadState, Session, useRead } from '../../../../shared/dashboard/reads'
 import { submit } from '../checkout/client'
@@ -35,6 +36,13 @@ export default function Delivery({ id, busy, setBusy }) {
     <h3 className="font-bold">Delivery details</h3>
     <p>{info.recipient} · {info.phone}<br/>{info.address}, {info.city}</p>
     <strong className="text-brand" role="status">Cash on delivery · {voided ? 'Voided' : info.payment_status}</strong>
+    {!voided && info.shipments?.map((shipment, i) => <div key={i} className="rounded-xl bg-surface p-3">
+      <div className="flex flex-wrap justify-between gap-2">
+        <strong>{shipment.seller}</strong><span>{shipment.stage}</span>
+      </div>
+      <p className="text-xs text-muted">{money(shipment.total_khr)}
+        {shipment.tracking && ' · Tracking ' + shipment.tracking}</p>
+    </div>)}
     {message && <p role="alert" className="text-alert">{message}</p>}
     {info.can_cancel && !voided && (confirm ? <>
       <p>Cancel the entire order and release all reserved items?</p>

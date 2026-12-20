@@ -171,3 +171,19 @@ END;
 GO
 GRANT EXECUTE ON OBJECT::commerce.ReadSellerOrders TO commerce_runtime;
 GRANT EXECUTE ON OBJECT::commerce.ApplySellerOrder TO commerce_runtime;
+GO
+-- The customer sees the carrier reference and seller totals only. Keep staff
+-- names, warehouse locations, cash receipts and internal notes in admin.
+CREATE PROCEDURE commerce.ReadOrderDelivery @actor_id uniqueidentifier,@order_id uniqueidentifier
+AS
+BEGIN
+  SET NOCOUNT ON;
+  EXEC commerce.OrderDelivery @actor_id,@order_id,0;
+  SELECT s.name AS seller,f.stage,f.tracking,f.total AS total_khr
+  FROM commerce.seller_orders f JOIN commerce.sellers s ON s.id=f.seller_id
+  JOIN commerce.orders o ON o.id=f.order_id JOIN commerce.accounts a ON a.id=o.customer_id
+  WHERE f.order_id=@order_id AND a.id=@actor_id AND a.disabled_at IS NULL
+  ORDER BY s.name,s.id;
+END;
+GO
+GRANT EXECUTE ON OBJECT::commerce.ReadOrderDelivery TO commerce_runtime;

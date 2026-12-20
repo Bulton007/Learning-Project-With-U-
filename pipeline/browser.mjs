@@ -1,3 +1,4 @@
+import { processOrder } from './seller-orders.mjs'
 import { guestShop } from './storefront.mjs'
 import { manageInventory } from './operations.mjs'
 import assert from 'node:assert/strict'
@@ -104,6 +105,7 @@ export async function browserAccounts(t, query) {
   await admin.getByRole('button', { name: 'Clear filters' }).click()
   await admin.getByText('NovaBook 14').waitFor()
   await manageInventory(admin, query, shop)
+  await processOrder(admin, web, query)
   await query(`DELETE FROM commerce.seller_roles WHERE account_id = (
     SELECT id FROM commerce.accounts WHERE email='admin-test@example.test')`)
   await admin.reload()

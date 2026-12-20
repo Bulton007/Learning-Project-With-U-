@@ -60,6 +60,9 @@ export async function sellerOrders(call, query, staff, buyer) {
   for (const action of ['accept', 'pack', 'dispatch', 'deliver']) await change(1, action, 200, 'SHIP-B')
   await change(1, 'collect', 200, 'Receipt B', 28000)
   assert.equal(await payment(), 'paid')
+  const [delivery] = await call('/orders/' + order.order_id + '/delivery', 200, buyer)
+  assert.deepEqual(delivery.shipments.map(row => row.tracking), ['SHIP-A', 'SHIP-B'])
+  assert.equal(delivery.shipments[0].note, undefined)
   for (const i of [0, 1]) {
     await change(i, 'return', 200, 'Received sealed')
     await change(i, 'refund', 200, 'Refund receipt', i ? 28000 : 18000)

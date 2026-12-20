@@ -166,3 +166,14 @@ filename in `commerce.schema_migrations`. Add a new numbered script to change
 an installed database. A standalone GO line separates batches. The installer
 creates no accounts, demo products or sample orders. Development fixtures only
 run in the disposable test project.
+
+## Seller fulfillment
+
+Migration 011 records one sequence of events per checkout order and seller.
+`ReadSellerOrders` limits the queue, summary and details to the authorized
+seller. `ApplySellerOrder` serializes updates on the order payment row with
+customer cancellation, then posts shipment, delivery and inspection returns
+via the existing stock ledger. The checkout delivery charge is divided equally
+among participating sellers. A payment becomes paid or refunded only after all
+seller shares reach that stage. `ReadOrderDelivery` returns customer-owned
+delivery details and a limited shipment projection.

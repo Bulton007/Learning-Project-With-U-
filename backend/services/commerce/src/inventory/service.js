@@ -81,10 +81,13 @@ export function commerce(pool, cache = null) {
       return { ...quote, items: JSON.parse(items_json) }
     },
     async delivery(actorId, { orderId, cancel }) {
-      const { recordsets } = await actor(actorId)
-        .input('order_id', sql.UniqueIdentifier, uuid(orderId))
-        .input('cancel', sql.Bit, cancel).execute('commerce.OrderDelivery')
-      return recordsets.at(-1)
+      const request = actor(actorId).input('order_id', sql.UniqueIdentifier, uuid(orderId))
+      if (cancel) {
+        const { recordsets } = await request.input('cancel', sql.Bit, true).execute('commerce.OrderDelivery')
+        return recordsets.at(-1)
+      }
+      const { recordsets: [rows, shipments] } = await request.execute('commerce.ReadOrderDelivery')
+      return rows.map(row => ({ ...row, shipments }))
     },
     async shoppingList(actorId, list) {
       const result = await actor(actorId).input('list', sql.VarChar(12), string(list, 12))
