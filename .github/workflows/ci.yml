@@ -49,3 +49,15 @@ jobs:
           ACCEPT_EULA: Y
           CHROME_BIN: /usr/bin/google-chrome
         run: bash pipeline/test-commerce.sh
+      - name: Exercise first-run database setup and restart on the temporary runner
+        env:
+          ACCEPT_EULA: Y
+        run: |
+          npm run db:setup
+          npm run db:stop
+          npm run db:setup
+          npm run migrate
+          node backend/services/commerce/db/local.js services &
+          services=$!
+          trap 'kill "$services" 2>/dev/null || true' EXIT
+          node pipeline/verify-local.mjs
