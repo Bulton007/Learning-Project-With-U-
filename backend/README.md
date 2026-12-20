@@ -1,10 +1,14 @@
 # Internal services
 
-Reserve `services/commerce` for the planned Node.js service that owns the inventory
-ledger, reservations, orders and payment state. A reservation checks availability
-and records all order lines in a single transaction. Dispatch reduces physical and
-reserved quantities together. Returns enter inspection holds.
+The [commerce database](services/commerce/db/) holds the PostgreSQL migrations,
+inventory ledger, read models, test fixtures and relationship diagram. The planned
+Node.js service owns transactions and order processing. It must derive the acting
+account from authenticated API context and validate seller access.
 
-Reserve `services/reporting` for Django reporting if needed. Read from projections
-so reports cannot write to stock. The API layer owns external HTTP and partner
-contracts. No service is deployed or connected to a database yet.
+Use one database transaction per checkout. Allocate every SKU in a custom PC or
+gaming setup. Write lines and movements in consistent position order, and roll
+back the whole order if any component is unavailable.
+
+Reserve `services/reporting` for optional Django reporting. Read from projections
+so reports cannot write to stock. The Spring Boot API owns HTTP and partner
+contracts. The current React dashboards remain independent of the database.

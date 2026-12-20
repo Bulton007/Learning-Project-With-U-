@@ -20,3 +20,33 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: docker compose -f docker/compose.yaml config --quiet
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bytebay_ci
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U bytebay_ci"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify migrations and concurrent reservations
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: bytebay_ci
+          PGPASSWORD: test-only
+        run: bash pipeline/test-database.sh
+      - name: Validate local database configuration
+        run: POSTGRES_PASSWORD=test-only docker compose -f docker/compose.yaml -f docker/database.yaml config --quiet
