@@ -59,3 +59,8 @@ checks quote expiry, repricing, two sellers, warehouse splits, concurrent
 retries, competing purchases, owner-only access and rejection after dispatch.
 The mobile-width browser flow reviews the non-payable demo QR, places a COD
 order and verifies the stock count before and after cancellation.
+
+Seller order tests cover multi-seller visibility, partial collection across
+sellers, duplicate commands, returns on inspection hold and full refunds.
+The browser test processes a fresh checkout at mobile width and verifies
+the payment state and tracking reference in the customer dashboard.

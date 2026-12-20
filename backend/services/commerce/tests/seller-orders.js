@@ -1,0 +1,81 @@
+import { randomUUID } from 'node:crypto'
+import assert from 'node:assert/strict'
+
+export async function sellerOrders(call, query, staff, buyer) {
+  const sellers = await query(`
+    DECLARE @p uniqueidentifier=NEWID();
+    INSERT commerce.products(id,name,category) VALUES(@p,'Mini hub','accessory');
+    INSERT commerce.sellers(name) VALUES('Order Lab A'),('Order Lab B');
+    INSERT commerce.warehouses(seller_id,code,name)
+      SELECT id,'HUB',name FROM commerce.sellers WHERE name LIKE 'Order Lab %';
+    INSERT commerce.skus(seller_id,product_id,code,price_khr)
+      SELECT id,@p,'HUB-12',CASE WHEN name='Order Lab A' THEN 10000 ELSE 20000 END
+      FROM commerce.sellers WHERE name LIKE 'Order Lab %';
+    INSERT commerce.stock_positions(seller_id,warehouse_id,sku_id,on_hand)
+      SELECT k.seller_id,w.id,k.id,1 FROM commerce.skus k JOIN commerce.warehouses w ON w.seller_id=k.seller_id
+      WHERE k.product_id=@p;
+    SELECT seller_id,id FROM commerce.skus WHERE product_id=@p ORDER BY price_khr;`)
+  for (const sku of sellers) {
+    await call('/cart/' + sku.id, 200, buyer, { previous: 0, quantity: 1 }, null, 'PUT')
+  }
+  const quote = await call('/checkout/quote', 200, buyer, {})
+  const order = await call('/checkout', 200, buyer, { quoteId: quote.quote_id, recipient: 'Buyer',
+    phone: '012345678', address: 'Street 123', city: 'Phnom Penh', method: 'cash_on_delivery' })
+  const base = i => '/sellers/' + sellers[i].seller_id
+  const path = i => base(i) + '/orders/' + order.order_id
+  const details = async i => (await call(path(i), 200, staff))[0]
+  const payment = async () => (await call('/orders/' + order.order_id + '/delivery', 200, buyer))[0].payment_status
+  const change = (i, action, status = 200, note = '', amountKhr = null, key = randomUUID()) =>
+    call(path(i) + '/actions', status, staff, { action, note, amountKhr }, key)
+  const grant = (name, role) => query(`INSERT commerce.seller_roles(account_id,seller_id,role_name)
+    SELECT a.id,s.id,'${role}' FROM commerce.accounts a CROSS JOIN commerce.sellers s
+      WHERE s.name='Order Lab ${name}' AND a.email='shopper@example.test'`)
+  await grant('A', 'inventory')
+  await call(base(0) + '/orders', 403, staff)
+  await grant('A', 'fulfillment')
+  await call(path(1), 403, staff)
+  await change(1, 'accept', 403)
+  const [row] = await call(base(0) + '/orders?stage=New&search=' + order.reference, 200, staff)
+  assert.equal(row.recipient, undefined)
+  assert.equal(Number(row.total_khr), 18000)
+  assert.equal((await details(0)).items.length, 1)
+  await change(0, 'pack', 409)
+  const key = randomUUID()
+  assert.equal((await change(0, 'accept', 200, '', null, key)).applied, 1)
+  assert.equal((await change(0, 'accept', 200, '', null, key)).applied, 0)
+  await change(0, 'pack', 409, '', null, key)
+  await change(0, 'pack')
+  await change(0, 'dispatch', 400)
+  await change(0, 'dispatch', 200, 'SHIP-A')
+  await change(0, 'dispatch', 409, 'SHIP-A')
+  await change(0, 'deliver')
+  assert.equal((await details(0)).recipient, null)
+  await change(0, 'collect', 403, 'Receipt A', 18000)
+  await grant('A', 'manager')
+  await change(0, 'collect', 409, 'Receipt A', 46000)
+  await change(0, 'collect', 200, 'Receipt A', 18000)
+  assert.equal(await payment(), 'pending')
+  await grant('B', 'manager')
+  assert.equal((await details(1)).stage, 'New')
+  for (const action of ['accept', 'pack', 'dispatch', 'deliver']) await change(1, action, 200, 'SHIP-B')
+  await change(1, 'collect', 200, 'Receipt B', 28000)
+  assert.equal(await payment(), 'paid')
+  const [delivery] = await call('/orders/' + order.order_id + '/delivery', 200, buyer)
+  assert.deepEqual(delivery.shipments.map(row => row.tracking), ['SHIP-A', 'SHIP-B'])
+  assert.equal(delivery.shipments[0].note, undefined)
+  for (const i of [0, 1]) {
+    await change(i, 'return', 200, 'Received sealed')
+    await change(i, 'refund', 200, 'Refund receipt', i ? 28000 : 18000)
+    assert.equal((await details(i)).events.length, 7)
+    assert.equal(await payment(), i ? 'refunded' : 'paid')
+    const [stock] = await call(base(i) + '/inventory', 200, staff)
+    assert.equal(stock.held, 1)
+    assert.equal(stock.available, 0)
+  }
+  const [summary] = await call(base(0) + '/order-summary', 200, staff)
+  assert.equal(summary.collected_khr, '18000')
+  assert.equal(summary.refunded_khr, '18000')
+  await query(`DELETE FROM commerce.seller_roles WHERE account_id=(
+    SELECT id FROM commerce.accounts WHERE email='shopper@example.test')`)
+  await call(path(0), 403, staff)
+}

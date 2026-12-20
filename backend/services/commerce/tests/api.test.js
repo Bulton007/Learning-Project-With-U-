@@ -38,7 +38,7 @@ async function start(t, command, args, env, probe) {
   assert.fail(command + ' did not reach protected endpoint')
 }
 
-test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, async t => {
+test('Spring Security, SQL Server, commerce and Redis', { timeout: 180000 }, async t => {
   assert.equal(process.env.SQL_DATABASE, 'ByteBayTests')
   const owner = await openDatabase()
   const master = await openDatabase('master')

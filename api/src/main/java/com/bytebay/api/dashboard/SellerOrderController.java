@@ -1,0 +1,51 @@
+package com.bytebay.api.dashboard;
+
+import java.security.Principal;
+import java.util.UUID;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(value = "/api/v1/sellers/{sellerId}", produces = MediaType.APPLICATION_JSON_VALUE)
+class SellerOrderController {
+    private final CommerceClient commerce;
+
+    SellerOrderController(CommerceClient commerce) {
+        this.commerce = commerce;
+    }
+
+    record Read(String actorId, UUID sellerId, UUID orderId, boolean summary, String stage, String search, int offset) {}
+    record Action(@NotNull @Pattern(regexp="accept|pack|dispatch|deliver|collect|return|refund") String action,
+                  @NotNull @Size(max=200) String note, @Min(0) @Max(9007199254740991L) Long amountKhr) {}
+    record Change(String actorId, UUID sellerId, UUID orderId, UUID requestId, Action data) {}
+
+    @GetMapping("/orders")
+    String orders(Principal actor, @PathVariable UUID sellerId,
+                  @RequestParam(defaultValue="All") @Pattern(regexp="All|New|Accepted|Packed|Shipped|Delivered|Collected|Returned|Refunded|Cancelled") String stage,
+                  @RequestParam(defaultValue="") @Size(max=100) String search,
+                  @RequestParam(defaultValue="0") @Min(0) int offset) {
+        return commerce.exchange("/internal/seller-orders",
+            new Read(actor.getName(), sellerId, null, false, stage, search.strip(), offset));
+    }
+
+    @GetMapping("/order-summary")
+    String summary(Principal actor, @PathVariable UUID sellerId) {
+        return commerce.exchange("/internal/seller-orders",
+            new Read(actor.getName(), sellerId, null, true, "All", "", 0));
+    }
+
+    @GetMapping("/orders/{orderId}")
+    String details(Principal actor, @PathVariable UUID sellerId, @PathVariable UUID orderId) {
+        return commerce.exchange("/internal/seller-orders",
+            new Read(actor.getName(), sellerId, orderId, false, "All", "", 0));
+    }
+
+    @PostMapping("/orders/{orderId}/actions")
+    String apply(Principal actor, @PathVariable UUID sellerId, @PathVariable UUID orderId,
+                 @RequestHeader("Idempotency-Key") UUID requestId, @Valid @RequestBody Action data) {
+        return commerce.exchange("/internal/seller-order-action",
+            new Change(actor.getName(), sellerId, orderId, requestId, data));
+    }
+}

@@ -16,7 +16,7 @@ npm ci
 
 For a new database, follow the [local database setup](docker/README.md).
 For an existing database, set the SQL installer environment in this terminal
-and run `npm run migrate`. This applies pending migrations through 010. On
+and run `npm run migrate`. This applies pending migrations through 011. On
 Windows the same commands work in PowerShell from the folder containing this
 README. If a dependency is missing after pulling changes, rerun the root
 `npm ci` before migrating.
@@ -52,7 +52,7 @@ Database checks use their own temporary database. They do not require starting t
 | Directory | Responsibility | Current state |
 | --- | --- | --- |
 | [shared](shared/) | React account and dashboard components | Sessions, protected reads and dialogs |
-| [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Products, warehouses, purchasing and stock history |
+| [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Inventory, purchasing, order fulfillment and COD reconciliation |
 | [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Search, filters, product details, wishlist, cart, COD checkout, tracking and cancellation |
 | [mobile](mobile/) | Flutter for Android and iOS | Source layout |
 | [api](api/) | Spring Boot and external contracts | Authentication, catalog, shopping lists, orders and seller inventory |
@@ -62,7 +62,7 @@ Database checks use their own temporary database. They do not require starting t
 
 ## Next development steps
 
-1. Add seller dispatch tools, delivery confirmation and cash collection records.
+1. Support split delivery schedules and item-level refunds.
 2. Add email verification, account recovery and multi-factor authentication for staff.
 3. Connect a verified payment provider and replace the non-payable QR preview.
 4. Build the Flutter flows against the same contracts. Add partner integrations only

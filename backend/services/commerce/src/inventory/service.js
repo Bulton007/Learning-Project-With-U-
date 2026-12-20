@@ -40,6 +40,29 @@ export function commerce(pool, cache = null) {
     async catalogOptions() {
       return (await pool.request().execute('commerce.CatalogOptions')).recordset
     },
+    async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, offset }) {
+      const { recordset } = await scoped(actorId, sellerId)
+        .input('order_id', sql.UniqueIdentifier, orderId == null ? null : uuid(orderId))
+        .input('summary', sql.Bit, summary)
+        .input('stage', sql.VarChar(16), string(stage, 16))
+        .input('search', sql.NVarChar(100), string(search, 100))
+        .input('offset', sql.Int, integer(offset, 0))
+        .execute('commerce.ReadSellerOrders')
+      if (!orderId) return recordset
+      return recordset.map(({ items_json, events_json, ...row }) => ({
+        ...row, items: JSON.parse(items_json || '[]'), events: JSON.parse(events_json || '[]'),
+      }))
+    },
+    async sellerOrderAction(actorId, sellerId, { orderId, requestId, data }) {
+      const { recordsets } = await scoped(actorId, sellerId)
+        .input('order_id', sql.UniqueIdentifier, uuid(orderId))
+        .input('request_id', sql.UniqueIdentifier, uuid(requestId))
+        .input('action', sql.VarChar(12), string(data.action, 12))
+        .input('note', sql.NVarChar(200), string(data.note, 200).trim())
+        .input('amount', sql.BigInt, data.amountKhr == null ? null : integer(data.amountKhr, 0, Number.MAX_SAFE_INTEGER))
+        .execute('commerce.ApplySellerOrder')
+      return recordsets.at(-1)[0]
+    },
     async checkout(actorId, { fee, delivery }) {
       const request = actor(actorId).input('fee', sql.Int, integer(fee, 0))
       if (delivery != null) {
@@ -58,10 +81,13 @@ export function commerce(pool, cache = null) {
       return { ...quote, items: JSON.parse(items_json) }
     },
     async delivery(actorId, { orderId, cancel }) {
-      const { recordsets } = await actor(actorId)
-        .input('order_id', sql.UniqueIdentifier, uuid(orderId))
-        .input('cancel', sql.Bit, cancel).execute('commerce.OrderDelivery')
-      return recordsets.at(-1)
+      const request = actor(actorId).input('order_id', sql.UniqueIdentifier, uuid(orderId))
+      if (cancel) {
+        const { recordsets } = await request.input('cancel', sql.Bit, true).execute('commerce.OrderDelivery')
+        return recordsets.at(-1)
+      }
+      const { recordsets: [rows, shipments] } = await request.execute('commerce.ReadOrderDelivery')
+      return rows.map(row => ({ ...row, shipments }))
     },
     async shoppingList(actorId, list) {
       const result = await actor(actorId).input('list', sql.VarChar(12), string(list, 12))

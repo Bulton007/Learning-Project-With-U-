@@ -1,18 +1,18 @@
 import { useState } from 'react'
-import { Boxes, ClipboardList, History, Plus, Users, Warehouse } from 'lucide-react'
+import { Boxes, ShoppingBag, ClipboardList, History, Plus, Users, Warehouse } from 'lucide-react'
 import { Pages, ReadState, Refresh, useRead } from '../../../../shared/dashboard/reads'
 import { money } from '../../../../shared/dashboard/money'
 import { ThresholdForm, SupplierForm, ProductForm, WarehouseForm, PositionForm } from './forms'
 import { labels, MovementForm, PurchaseForm } from './Supply'
 
 const tabs = [
-  ['Stock', Boxes], ['Purchase orders', ClipboardList], ['Suppliers', Users], ['History', History],
+  ['Stock', Boxes], ['Orders', ShoppingBag], ['Purchase orders', ClipboardList], ['Suppliers', Users], ['History', History],
 ]
 
 export function Navigation({ tab, choose, seller, open, warehouses }) {
   return <div className="op-navigation">
-    {seller.canStock && <nav aria-label="Inventory sections">
-      {tabs.map(([name, Icon]) => <button key={name} aria-pressed={tab === name} onClick={() => choose(name)}>
+    {(seller.canStock || seller.canFulfill) && <nav aria-label="Inventory sections">
+      {tabs.filter(([name]) => name === 'Orders' ? seller.canFulfill : name === 'Stock' || seller.canStock).map(([name, Icon]) => <button key={name} aria-pressed={tab === name} onClick={() => choose(name)}>
         <Icon size={16}/>{name}
       </button>)}
     </nav>}

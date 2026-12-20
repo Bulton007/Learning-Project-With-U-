@@ -130,10 +130,11 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id, name, canManage, canStock]
+                      required: [id, name, canManage, canStock, canFulfill]
                       properties:
                         canManage:
                           type: boolean
+                        canFulfill: { type: boolean }
                         canStock:
                           type: boolean
                         id:
@@ -1047,6 +1048,85 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { $ref: '#/components/responses/Error409' }
         '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/orders:
+    get:
+      operationId: listSellerOrders
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: stage, in: query, schema: { type: string, default: All, enum: [All, New, Accepted, Packed, Shipped, Delivered, Collected, Returned, Refunded, Cancelled] } }
+      - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+      - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: One page of seller shipments
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/order-summary:
+    get:
+      operationId: sellerOrderSummary
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      responses:
+        '200':
+          description: Lifetime counts and cash totals
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/orders/{orderId}:
+    get:
+      operationId: sellerOrderDetail
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Seller shipment and activity
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/orders/{orderId}/actions:
+    post:
+      operationId: applySellerOrderAction
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/AdminKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, note]
+              properties:
+                action: { type: string, enum: [accept, pack, dispatch, deliver, collect, return, refund] }
+                note: { type: string, maxLength: 200 }
+                amountKhr: { type: integer, nullable: true, minimum: 0, maximum: 9007199254740991 }
+      responses:
+        '200':
+          description: One for applied or zero for replay
+          content:
+            application/json:
+              schema: { type: object, required: [applied], properties: { applied: { type: integer, enum: [0, 1] } } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '503': { $ref: '#/components/responses/Error503' }
 components:
   parameters:
     AdminKey:
@@ -1175,6 +1255,15 @@ components:
           method: { type: string, enum: [cash_on_delivery] }
           payment_status: { type: string }
           can_cancel: { type: boolean }
+          shipments:
+            type: array
+            items:
+              type: object
+              properties:
+                seller: { type: string }
+                stage: { type: string }
+                tracking: { type: string, nullable: true }
+                total_khr: { type: string }
     CatalogOption:
       type: object
       required: [seller_id, seller, brand]
