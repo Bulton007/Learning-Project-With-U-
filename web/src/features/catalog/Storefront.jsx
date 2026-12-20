@@ -1,3 +1,4 @@
+import { useCheckout } from '../checkout/Checkout'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowDownRight, Heart, Search, ShoppingBag, SlidersHorizontal, UserRound, X } from 'lucide-react'
 import { Details, Pages, ReadState, Session, useRead } from '../../../../shared/dashboard/reads'
@@ -59,7 +60,9 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
     close()
     results.current.scrollIntoView({ block: 'start' })
   }
+  const checkout = useCheckout({ bag: () => open('cart'), dashboard, refresh })
   const actions = {
+    checkout: () => { close(); checkout.start() },
     ...lists,
     disabled: lists.busy || !lists.ready,
     view: item => open('product', item.sku_id),
@@ -137,6 +140,7 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
         <Pages page={filters.page} next={(filters.page + 1) * pageSize < total} change={page => update({ page })}/>
       </section>
     </main>
+    {checkout.dialog}
     {panel && <Details key={panel} title={titles[panel]} close={close} busy={lists.busy}>
       {errors}
       {panel === 'search' && <SearchPanel current={filters.search} view={actions.view}

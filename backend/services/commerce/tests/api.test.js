@@ -115,7 +115,7 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 120000 }, asy
   await query(`DELETE FROM commerce.seller_roles WHERE account_id = (
     SELECT id FROM commerce.accounts WHERE email='shopper@example.test')`)
   await call(path + '/inventory?search=nb-14&limit=1', 403, token)
-  await t.test('Public catalog and private shopping lists', () => storefront(call, query, token, ids))
+  await t.test('Catalog, shopping lists, checkout and cancellation', () => storefront(call, query, token, ids))
   await call('/auth/logout', 204, token, {})
   await call('/auth/me', 401, token)
   const again = await call('/auth/login', 200, null, user)

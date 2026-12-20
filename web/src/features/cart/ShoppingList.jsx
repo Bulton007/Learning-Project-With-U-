@@ -46,7 +46,9 @@ export default function ShoppingList({ list, actions, close }) {
         <span>Subtotal</span><span>{money(subtotal(items))}</span>
       </div>
       <p className="mt-1 text-xs text-muted">Items in your cart are not reserved. Prices and availability may change.</p>
+      <button className="shop-cta mt-5 w-full" disabled={actions.disabled || !items.every(canFulfill)}
+        onClick={actions.checkout}>Checkout</button>
     </>}
-    <button className="shop-cta mt-6 w-full" onClick={close}>Continue shopping</button>
+    <button className="mt-4 w-full py-2 text-sm font-bold text-brand" onClick={close}>Continue shopping</button>
   </>
 }

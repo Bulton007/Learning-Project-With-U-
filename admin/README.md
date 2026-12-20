@@ -1,6 +1,6 @@
 # Operations
 
-Start [Spring Boot](../api/README.md) with migrations through 009 applied. Run
+Start [Spring Boot](../api/README.md) with migrations through 010 applied. Run
 `npm run dev:admin` from the repository root and open
 [staff sign-in](http://localhost:5174/login) or [registration](http://localhost:5174/register).
 A customer can use their existing ByteBay account. New accounts start without staff privileges.

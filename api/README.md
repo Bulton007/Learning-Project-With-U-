@@ -36,6 +36,43 @@ list changes return the entire affected list. On HTTP 409 refresh the product
 and cart before retrying. A replay of an already applied quantity succeeds if
 the listing still has enough stock. Cart writes do not reserve inventory.
 
+## Checkout
+
+Set `DELIVERY_FEE_KHR` on the Spring service to a whole number of riel per
+distinct seller. The default is 8000. Shipment splits across warehouses
+do not change this charge. The browser cannot override it.
+
+| Endpoint | Behavior |
+| --- | --- |
+| `POST /checkout/quote` | Issue the signed-in shopper a new 15-minute review of their full cart. Returns line snapshots, totals as strings and a quote UUID. |
+| `POST /checkout` | Submit the quote and delivery fields. Returns the order UUID, reference, total and payment status. |
+| `GET /orders/{orderId}/delivery` | Returns one delivery row for an owned checkout order, otherwise an empty array. |
+| `POST /orders/{orderId}/cancel` | Cancel a fully reserved order and void its pending COD payment. Returns the updated delivery row in an array. |
+
+Example placement body, using the UUID from the quote response.
+
+```json
+{
+  "quoteId": "78f4db6e-6a2d-4531-bfde-80b4b3bd108f",
+  "recipient": "Example customer",
+  "phone": "012345678",
+  "address": "Street 103",
+  "city": "Phnom Penh",
+  "method": "cash_on_delivery"
+}
+```
+
+A retry with the same quote and delivery fields returns the original receipt.
+A changed destination on a placed quote returns 409. A changed cart, stale
+price, new fee, insufficient stock or expired quote also returns 409. Request
+a new quote and review it before placing. A quote supports 1–100 product lines
+and at most 100 warehouse allocations. The supported total is 1 through
+9,007,199,254,740,991 KHR. Delivery details belong in the authenticated JSON
+body. Keep them out of URLs and request logs.
+
+Cash collection, staff dispatch UI and provider settlement are separate work.
+The KHQR demo sends no request to a bank and cannot mark a payment paid.
+
 ## Admin operations
 
 Use the seller IDs from `GET /auth/me`. Each seller includes `canManage` for
@@ -95,7 +132,7 @@ seller permissions return 403.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm run migrate --prefix backend/services/commerce`
-with the installer credentials to apply migrations through 009.
+with the installer credentials to apply migrations through 010.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,

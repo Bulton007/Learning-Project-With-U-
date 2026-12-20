@@ -983,6 +983,70 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { $ref: '#/components/responses/Error409' }
         '503': { $ref: '#/components/responses/Error503' }
+  /checkout/quote:
+    post:
+      operationId: quoteCart
+      responses:
+        '200':
+          description: New 15-minute cart quote replacing any prior review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutQuote' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /checkout:
+    post:
+      operationId: placeOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaceOrder' }
+      responses:
+        '200':
+          description: Order receipt or a replay for the same quote and destination
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutReceipt' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /orders/{orderId}/delivery:
+    get:
+      operationId: readDelivery
+      parameters:
+      - { in: path, name: orderId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Delivery information for the signed-in customer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryRows' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /orders/{orderId}/cancel:
+    post:
+      operationId: cancelOrder
+      parameters:
+      - { in: path, name: orderId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled order delivery and payment state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryRows' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '503': { $ref: '#/components/responses/Error503' }
 components:
   parameters:
     AdminKey:
@@ -1049,6 +1113,68 @@ components:
     Error503:
       description: Service temporarily unavailable
   schemas:
+    Riel:
+      type: string
+      pattern: '^[0-9]+$'
+    CheckoutQuote:
+      type: object
+      required: [quote_id, expires_at, items, subtotal_khr, delivery_khr, total_khr]
+      properties:
+        quote_id: { type: string, format: uuid }
+        expires_at: { type: string, format: date-time }
+        subtotal_khr: { $ref: '#/components/schemas/Riel' }
+        delivery_khr: { $ref: '#/components/schemas/Riel' }
+        total_khr: { $ref: '#/components/schemas/Riel' }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [sku_id, sku, seller_id, seller, name, quantity, price_khr, line_khr]
+            properties:
+              sku_id: { type: string, format: uuid }
+              sku: { type: string }
+              seller_id: { type: string, format: uuid }
+              seller: { type: string }
+              name: { type: string }
+              quantity: { type: integer, minimum: 1 }
+              price_khr: { $ref: '#/components/schemas/Riel' }
+              line_khr: { $ref: '#/components/schemas/Riel' }
+    PlaceOrder:
+      type: object
+      additionalProperties: false
+      required: [quoteId, method, recipient, phone, address, city]
+      properties:
+        quoteId: { type: string, format: uuid }
+        method: { type: string, enum: [cash_on_delivery] }
+        recipient: { type: string, minLength: 1, maxLength: 100 }
+        phone: { type: string, pattern: '^[+]?[0-9]{8,15}$' }
+        address: { type: string, minLength: 1, maxLength: 350 }
+        city: { type: string, minLength: 1, maxLength: 100 }
+    CheckoutReceipt:
+      type: object
+      required: [order_id, reference, total_khr, method, payment_status]
+      properties:
+        order_id: { type: string, format: uuid }
+        reference: { type: string }
+        total_khr: { $ref: '#/components/schemas/Riel' }
+        method: { type: string, enum: [cash_on_delivery] }
+        payment_status: { type: string }
+    DeliveryRows:
+      type: array
+      maxItems: 1
+      items:
+        type: object
+        required: [recipient, phone, address, city, method, payment_status, can_cancel]
+        properties:
+          recipient: { type: string }
+          phone: { type: string }
+          address: { type: string }
+          city: { type: string }
+          method: { type: string, enum: [cash_on_delivery] }
+          payment_status: { type: string }
+          can_cancel: { type: boolean }
     CatalogOption:
       type: object
       required: [seller_id, seller, brand]

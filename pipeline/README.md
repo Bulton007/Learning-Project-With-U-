@@ -52,3 +52,9 @@ customer searches and filters, checks specifications, saves the SKU, adds both
 units and reloads. After deactivation the SKU disappears from search and its
 cart line can be removed. The API suite also covers anonymous reads, private
 lists, invalid quantities, stale writes and retries.
+
+Checkout tests use disposable accounts and no bank credentials. The API suite
+checks quote expiry, repricing, two sellers, warehouse splits, concurrent
+retries, competing purchases, owner-only access and rejection after dispatch.
+The mobile-width browser flow reviews the non-payable demo QR, places a COD
+order and verifies the stock count before and after cancellation.

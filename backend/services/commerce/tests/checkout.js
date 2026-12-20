@@ -71,4 +71,19 @@ export async function checkout(call, query, token, second, laptop) {
   await call(path + '/cancel', 200, token, {})
   assert.equal(await available(), 3)
   assert.equal((await call('/orders?view=Cancelled', 200, token))[0].reference, receipt.reference)
+
+  // A split order becomes ineligible for full cancellation on first dispatch.
+  const later = await place({ ...input, quoteId: competitor.quote_id }, 200, second)
+  await query(`
+    DECLARE @staff uniqueidentifier=(SELECT id FROM commerce.accounts WHERE email='staff@example.test');
+    INSERT commerce.seller_roles(seller_id,account_id,role_name)
+      SELECT id,@staff,'fulfillment' FROM commerce.sellers WHERE name='Checkout Lab';
+    DECLARE @events commerce.MovementBatch;
+    INSERT @events(event_id,position_id,units,order_line_id,reason)
+      SELECT TOP (1) NEWID(),l.position_id,1,l.id,'Shipping test' FROM commerce.order_lines l
+      JOIN commerce.orders o ON o.id=l.order_id JOIN commerce.accounts a ON a.id=o.customer_id
+      WHERE a.email='another-customer@example.test';
+    EXEC commerce.PostStockMovements @staff,'dispatch',@events;`)
+  await call('/orders/' + later.order_id + '/cancel', 409, second, {})
+  assert.equal(await available(), 0)
 }

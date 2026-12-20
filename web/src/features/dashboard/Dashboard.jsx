@@ -1,3 +1,4 @@
+import Delivery from '../orders/Delivery'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight, Heart, Laptop, Package, Truck } from 'lucide-react'
 import { Details, Pages, ReadState, Refresh, useRead } from '../../../../shared/dashboard/reads'
@@ -10,9 +11,10 @@ const orderName = order => (order.items[0]?.description || 'Order ' + order.refe
   (order.items.length > 1 ? ' +' + (order.items.length - 1) : '')
 
 function OrderDetails({ order, close }) {
+  const [busy, setBusy] = useState(false)
   const step = orderStage(order.status)
   return (
-    <Details title={'Order ' + order.reference} close={close}>
+    <Details title={'Order ' + order.reference} close={close} busy={busy}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <b className="text-brand">{order.status}</b>
         <span className="text-muted">{date.format(new Date(order.created_at))}</span>
@@ -41,6 +43,7 @@ function OrderDetails({ order, close }) {
       </dl>
       {order.items.some(line => line.cancelled || line.returned) &&
         <p className="mt-4 text-xs text-muted">The original total includes cancelled and returned items.</p>}
+      <Delivery id={order.order_id} busy={busy} setBusy={setBusy}/>
     </Details>
   )
 }
