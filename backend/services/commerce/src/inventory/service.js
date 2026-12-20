@@ -1,0 +1,85 @@
+import sql from 'mssql'
+import { readInventory } from './cache.js'
+
+function uuid(value) {
+  if (typeof value !== 'string' || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)) {
+    throw new TypeError('Expected a UUID')
+  }
+  return value.toLowerCase()
+}
+function integer(value, min, max = 2147483647) {
+  if (!Number.isInteger(value) || value < min || value > max) throw new RangeError('Invalid integer')
+  return value
+}
+function string(value, length) {
+  if (typeof value !== 'string' || value.length > length) throw new TypeError('Invalid text')
+  return value
+}
+
+// Supply actorId from the authenticated server context, never from a request body.
+export function commerce(pool, cache = null) {
+  const actor = id => pool.request().input('actor_id', sql.UniqueIdentifier, uuid(id))
+  const scoped = (id, seller) => actor(id).input('seller_id', sql.UniqueIdentifier, uuid(seller))
+  return {
+    async inventory(actorId, sellerId, options = {}) {
+      const seller = uuid(sellerId)
+      const filters = {
+        warehouse: options.warehouse == null ? null : uuid(options.warehouse),
+        status: string(options.status ?? 'All', 20),
+        search: string(options.search ?? '', 100).trim(),
+        offset: integer(options.offset ?? 0, 0),
+        limit: integer(options.limit ?? 50, 1, 100),
+      }
+      return readInventory({
+        cache, seller, filters,
+        async revision() {
+          const result = await scoped(actorId, seller).output('revision', sql.UniqueIdentifier)
+            .execute('commerce.GetInventoryRevision')
+          return result.output.revision
+        },
+        async load() {
+          const { recordset } = await scoped(actorId, seller)
+            .input('warehouse_id', sql.UniqueIdentifier, filters.warehouse)
+            .input('status', sql.VarChar(20), filters.status)
+            .input('search', sql.NVarChar(100), filters.search)
+            .input('offset', sql.Int, filters.offset)
+            .input('limit', sql.Int, filters.limit)
+            .execute('commerce.GetInventory')
+          return recordset.map(row => ({
+            ...row, next_arrival: row.next_arrival?.toISOString().slice(0, 10) ?? null,
+          }))
+        },
+      })
+    },
+    async incoming(actorId, sellerId, through = null) {
+      const result = await scoped(actorId, sellerId).input('through', sql.Date, through)
+        .execute('commerce.GetIncoming')
+      return result.recordset
+    },
+    async orders(actorId, offset = 0) {
+      const result = await actor(actorId).input('offset', sql.Int, integer(offset, 0))
+        .execute('commerce.GetCustomerOrders')
+      return result.recordset.map(({ items_json, ...order }) => ({
+        ...order, items: JSON.parse(items_json || '[]'),
+      }))
+    },
+    async post(actorId, kind, events) {
+      if (!Array.isArray(events) || !events.length || events.length > 100) throw new RangeError('Invalid batch')
+      const table = new sql.Table('commerce.MovementBatch')
+      table.columns.add('event_id', sql.UniqueIdentifier)
+      table.columns.add('position_id', sql.UniqueIdentifier)
+      table.columns.add('units', sql.Int)
+      table.columns.add('purchase_line_id', sql.UniqueIdentifier, { nullable: true })
+      table.columns.add('order_line_id', sql.UniqueIdentifier, { nullable: true })
+      table.columns.add('reason', sql.NVarChar(300))
+      for (const e of events) {
+        table.rows.add(uuid(e.eventId), uuid(e.positionId), integer(e.units, 1),
+          e.purchaseLineId == null ? null : uuid(e.purchaseLineId),
+          e.orderLineId == null ? null : uuid(e.orderLineId), string(e.reason, 300))
+      }
+      const result = await actor(actorId).input('kind', sql.VarChar(24), string(kind, 24))
+        .input('events', table).execute('commerce.PostStockMovements')
+      return result.recordset[0].applied
+    },
+  }
+}
