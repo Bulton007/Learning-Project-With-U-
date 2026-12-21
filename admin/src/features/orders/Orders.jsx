@@ -104,7 +104,7 @@ export default function Orders({ base, seller }) {
   const [selected, select] = useState(null)
   const [notice, report] = useState('')
   const summary = useRead(base + 'order-summary')
-  const orders = useRead(base + 'orders?' + new URLSearchParams({ stage, search: search.trim(), offset: page * 20 }), search ? 240 : 0)
+  const orders = useRead(base + 'orders?' + new URLSearchParams({ stage, search: search.trim(), offset: page * 20, limit: 20 }), search ? 240 : 0)
   function filter(value) { setStage(value); setPage(0) }
   function done(reference, message) {
     select(null)

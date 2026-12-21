@@ -37,6 +37,11 @@ export async function sellerOrders(call, query, staff, buyer) {
   await change(1, 'accept', 403)
   const [row] = await call(base(0) + '/orders?stage=New&search=' + order.reference, 200, staff)
   assert.equal(row.recipient, undefined)
+  const list = base(0) + '/orders?stage=New&search=' + order.reference
+  assert.equal((await call(list + '&limit=1', 200, staff))[0].filtered_count, 1)
+  assert.deepEqual(await call(list + '&limit=1&offset=1', 200, staff), [])
+  await call(list + '&limit=101', 400, staff)
+  await call(list + '&offset=-1', 400, staff)
   assert.equal(Number(row.total_khr), 18000)
   assert.equal((await details(0)).items.length, 1)
   await change(0, 'pack', 409)

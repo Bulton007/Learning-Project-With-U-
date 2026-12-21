@@ -25,8 +25,10 @@ function StockDetails({ base, row, location, close, seller, open, multiple }) {
   const product = useRead(base + 'products/' + row.sku_id)
   const item = product.rows?.[0]
   const [history, setHistory] = useState(false)
-  const incoming = useRead(BigInt(row.incoming) > 0n ? base + 'incoming' : null)
-  const lines = incoming.rows?.filter(item => item.position_id === row.position_id)
+  const [incomingPage, setIncomingPage] = useState(0)
+  const incoming = useRead(BigInt(row.incoming) > 0n ? base + 'incoming?' +
+    new URLSearchParams({ positionId: row.position_id, offset: incomingPage * 25, limit: 25 }) : null)
+  const lines = incoming.rows
   return (
     <Details title={row.name} close={close}>
       <p className="text-sm text-muted">{row.sku} · {location}</p>
@@ -71,6 +73,7 @@ function StockDetails({ base, row, location, close, seller, open, multiple }) {
           {seller.canStock && <button className="dash-action mt-3"
             onClick={() => open('movement', { ...line, name: row.name, warehouse: location }, 'receive')}>Receive</button>}
         </div>)}
+      <Pages page={incomingPage} next={lines?.[0]?.total > (incomingPage + 1) * 25} change={setIncomingPage}/>
       {seller.canStock && <button className="dash-action mt-5" aria-expanded={history}
         onClick={() => setHistory(!history)}>{history ? 'Hide' : 'Show'} movement history</button>}
       {history && <Activity base={base} positionId={row.position_id}/>}

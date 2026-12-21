@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { ReadState, useRead } from '../../../../shared/dashboard/reads'
+import { Pages, ReadState, useRead } from '../../../../shared/dashboard/reads'
 import { money } from '../../../../shared/dashboard/money'
 import { WriteForm, Quantity, Field, Warehouse } from './forms'
 
@@ -47,10 +47,19 @@ export function PurchaseForm({ warehouses, warehouse, ...props }) {
   const [location, setLocation] = useState(warehouse || warehouses[0]?.warehouse_id || '')
   const [search, setSearch] = useState('')
   const [lines, setLines] = useState([])
-  const suppliers = useRead(props.base + 'suppliers')
+  const [supplierPage, setSupplierPage] = useState(0)
+  const [supplierSearch, setSupplierSearch] = useState('')
+  const [selectedSupplier, setSelectedSupplier] = useState(null)
+  const [productPage, setProductPage] = useState(0)
+  const suppliers = useRead(props.base + 'suppliers?' + new URLSearchParams({
+    activeOnly: true, search: supplierSearch.trim(), offset: supplierPage * 25, limit: 25,
+  }), supplierSearch ? 220 : 0)
+  const supplierRows = suppliers.rows?.filter(row => row.active) || []
+  const choices = selectedSupplier && !supplierRows.some(row => row.id === selectedSupplier.id)
+    ? [selectedSupplier, ...supplierRows] : supplierRows
   const products = useRead(location && props.base + 'inventory?' +
-    new URLSearchParams({ warehouse: location, search: search.trim(), limit: 10 }), search ? 220 : 0)
-  const available = products.rows?.filter(row => row.active && !lines.some(l => l.position_id === row.position_id))
+    new URLSearchParams({ warehouse: location, search: search.trim(), limit: 11, offset: productPage * 10 }), search ? 220 : 0)
+  const available = products.rows?.slice(0, 10).filter(row => row.active && !lines.some(l => l.position_id === row.position_id))
   function update(row, field, value) {
     setLines(lines.map(l => l === row ? { ...l, [field]: value } : l))
   }
@@ -66,17 +75,24 @@ export function PurchaseForm({ warehouses, warehouse, ...props }) {
     return Number.isSafeInteger(price) && Number.isSafeInteger(units) ? sum + BigInt(price) * BigInt(units) : sum
   }, 0n)
   return <WriteForm {...props} path="purchase-orders" title="New purchase order" submit="Place order" build={build}>
+    <Field label="Find a supplier" type="search" maxLength={100} required={false}
+      placeholder="Supplier name" value={supplierSearch} onChange={e => {
+        setSupplierSearch(e.target.value); setSupplierPage(0)
+      }}/>
     <ReadState read={suppliers} noun="suppliers"/>
     <label className="op-field">Supplier
-      <select name="supplierId" required defaultValue="">
+      <select name="supplierId" required value={selectedSupplier?.id || ''}
+        onChange={e => setSelectedSupplier(choices.find(row => row.id === e.target.value) || null)}>
         <option value="" disabled>Select supplier</option>
-        {suppliers.rows?.filter(row => row.active).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+        {choices.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select>
     </label>
-    {suppliers.rows && !suppliers.rows.some(row => row.active) &&
-      <p className="op-hint">Add an active supplier in Suppliers first.</p>}
+    {suppliers.rows && !supplierRows.length &&
+      <p className="op-hint">{supplierSearch || supplierPage ? 'No active suppliers in these results.' : 'Add an active supplier in Suppliers first.'}</p>}
+    <Pages page={supplierPage} next={suppliers.rows?.[0]?.total > (supplierPage + 1) * 25} change={setSupplierPage}/>
     <Warehouse warehouses={warehouses} value={location} onChange={e => {
       setLocation(e.target.value)
+      setProductPage(0)
       setLines([])
     }}/>
     {lines.length > 0 && <p className="op-hint">Changing warehouse clears the selected products.</p>}
@@ -85,16 +101,16 @@ export function PurchaseForm({ warehouses, warehouse, ...props }) {
       <Field name="expectedOn" type="date" label="Expected arrival" max="9999-12-31" min="0001-01-01"/>
     </div>
     <Field label="Find a product" type="search" maxLength={100} required={false}
-      placeholder="Product or SKU" value={search} onChange={e => setSearch(e.target.value)}/>
+      placeholder="Product or SKU" value={search} onChange={e => { setSearch(e.target.value); setProductPage(0) }}/>
     <ReadState read={products} noun="products"/>
     <div className="op-picker">
       {available?.map(row => <button type="button" key={row.position_id} disabled={lines.length >= 25}
         onClick={() => setLines([...lines, { ...row, units: '1', cost: '' }])}>
         <span>{row.name} · {row.sku}</span><Plus size={16}/>
       </button>)}
-      {products.rows?.length === 10 && <p className="op-hint">Search by SKU to narrow the first 10 results.</p>}
       {!available?.length && products.rows && <p className="op-hint">No more active products in these results.</p>}
     </div>
+    <Pages page={productPage} next={products.rows?.length > 10} change={setProductPage}/>
     {lines.map(line => <div key={line.position_id} className="op-summary">
       <div className="mb-2 flex items-center justify-between gap-2">
         <b>{line.name} · {line.sku}</b>

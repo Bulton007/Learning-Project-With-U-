@@ -12,11 +12,12 @@ class Orders extends StatefulWidget {
 }
 
 class _OrdersState extends State<Orders> {
+  static const pageSize = 25;
   int offset = 0, revision = 0;
   @override
   Widget build(BuildContext context) => Query(
     widget.store,
-    'orders?offset=$offset',
+    'orders?offset=$offset&limit=$pageSize',
     (rows) => RefreshIndicator(
       onRefresh: () async => setState(() => revision++),
       child: ListView(
@@ -41,15 +42,19 @@ class _OrdersState extends State<Orders> {
                 },
               ),
             ),
+          if (offset > 0 ||
+              (rows.isNotEmpty &&
+                  units(rows.first['filtered_count']) > pageSize))
+            Center(child: Text('Page ${offset ~/ pageSize + 1}')),
           if (offset > 0)
             TextButton(
-              onPressed: () => setState(() => offset -= 25),
+              onPressed: () => setState(() => offset -= pageSize),
               child: const Text('Previous'),
             ),
           if (rows.isNotEmpty &&
-              offset + 25 < units(rows.first['filtered_count']))
+              offset + pageSize < units(rows.first['filtered_count']))
             TextButton(
-              onPressed: () => setState(() => offset += 25),
+              onPressed: () => setState(() => offset += pageSize),
               child: const Text('Next'),
             ),
         ],

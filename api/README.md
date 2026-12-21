@@ -10,11 +10,32 @@ under `/api/v1`. Registration, login and catalog reads are public. Personal list
 | POST | `/auth/browser` | Same credentials as login. Sets an HttpOnly session cookie and returns 204. Requires the client header below. |
 | GET | `/auth/me` | Read `sub` (UUID), `displayName`, `email` and `inventorySellers` (authorized IDs and names). |
 | POST | `/auth/logout` | Revoke this session immediately. Returns 204. |
-| GET | `/orders` | Filter by `view` before reading up to 25 orders from `offset`. |
-| GET | `/saved-items` | Read your eight latest saved items with current availability and prices. |
+| GET | `/orders` | Filter by `view` before reading orders from `offset` with `limit` (default 25). |
+| GET | `/saved-items` | Read a page of saved items (default 8) with current availability and prices. |
 | GET | `/sellers/{sellerId}/stock-summary` | Read warehouse totals and low and out-of-stock position counts. |
 | GET | `/sellers/{sellerId}/inventory` | Filter stock by `warehouse`, `status` and `search`. Page with `offset` and `limit`. |
-| GET | `/sellers/{sellerId}/incoming` | Read outstanding deliveries, optionally up to `through` (YYYY-MM-DD). |
+| GET | `/sellers/{sellerId}/incoming` | Read outstanding deliveries, optionally up to `through` (YYYY-MM-DD) or by `positionId`; page with `offset` and `limit`. |
+
+## Collection pagination
+
+Catalog, inventory, saved items, customer/seller orders, suppliers, incoming
+stock, purchase lines, and activity history accept zero-based `offset` and
+`limit`. The limit is 1–100 (catalog 1–48). Defaults are 12 for catalog,
+50 for inventory, 8 for saved items, 20 for seller orders and 25 for other
+paged collections. Filters apply before pagination. For example,
+`GET /api/v1/orders?view=Active&offset=25&limit=25` requests the second
+page of active orders. Invalid offsets or limits return HTTP 400.
+
+A successful response is still a JSON array; empty or out-of-range pages
+return `[]`. Each nonempty row includes the matching count before pagination
+as `total` (catalog, saved items, suppliers, incoming stock, purchase lines
+and history) or `filtered_count` (orders). Inventory uses one extra record to
+detect the next page. Suppliers also support `search` (name substring) and
+`activeOnly=true`. Cart/wishlist state, catalog filter options, warehouse
+summaries, identity memberships and order details intentionally remain complete
+so counts, checkout and permission checks are not based on partial lists.
+Offset pages use deterministic ordering; refresh when records change between
+requests.
 
 ## Storefront
 
@@ -99,7 +120,7 @@ On an uncertain response, retry the identical request with the same key.
 A successful response has `applied` equal to 1 for a new write or 0 for a replay.
 For PUT, copy the latest `edit_version` to the request's `version`. On HTTP 409,
 check the record, stock or order before sending a new command. History and
-purchase lines accept `offset` and return up to 25 rows with the matching total.
+purchase lines accept `offset` and `limit` (default 25) and return rows with the matching total.
 
 ## Browser clients
 
@@ -144,7 +165,7 @@ authenticated service connections before deploying outside local development.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm ci` at the repository root, then `npm run migrate`
-with the installer credentials to apply migrations through 012.
+with the installer credentials to apply migrations through 013.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,
@@ -206,7 +227,7 @@ delivery. Only managers can record collections, full returns and refunds.
 
 | Method and path | Result |
 | --- | --- |
-| GET `/orders` | 20 shipments per page with optional `stage`, reference `search` and `offset`. |
+| GET `/orders` | 20 shipments per page by default; supports `stage`, reference `search`, `offset` and `limit`. |
 | GET `/order-summary` | Counts and lifetime cash totals for this seller. |
 | GET `/orders/{orderId}` | This seller's items, amounts, destination while needed and activity log. |
 | POST `/orders/{orderId}/actions` | Record one action with an `Idempotency-Key` UUID. |

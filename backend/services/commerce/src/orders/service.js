@@ -4,13 +4,14 @@ import { requests, uuid, integer, string } from '../parameters.js'
 export function ordersStore(pool) {
   const { actor, scoped } = requests(pool)
   return {
-    async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, offset }) {
+    async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, offset = 0, limit = 20 }) {
       const { recordset } = await scoped(actorId, sellerId)
         .input('order_id', sql.UniqueIdentifier, orderId == null ? null : uuid(orderId))
         .input('summary', sql.Bit, summary)
         .input('stage', sql.VarChar(16), string(stage, 16))
         .input('search', sql.NVarChar(100), string(search, 100))
         .input('offset', sql.Int, integer(offset, 0))
+        .input('limit', sql.Int, integer(limit, 1, 100))
         .execute('commerce.ReadSellerOrders')
       if (!orderId) return recordset
       return recordset.map(({ items_json, events_json, ...row }) => ({
@@ -53,9 +54,10 @@ export function ordersStore(pool) {
       const { recordsets: [rows, shipments] } = await request.execute('commerce.ReadOrderDelivery')
       return rows.map(row => ({ ...row, shipments }))
     },
-    async orders(actorId, offset = 0, view = 'All') {
+    async orders(actorId, offset = 0, view = 'All', limit = 25) {
       const result = await actor(actorId).input('offset', sql.Int, integer(offset, 0))
         .input('view', sql.VarChar(16), string(view, 16))
+        .input('limit', sql.Int, integer(limit, 1, 100))
         .execute('commerce.GetCustomerOrders')
       return result.recordset.map(({ items_json, ...order }) => ({
         ...order, items: JSON.parse(items_json || '[]'),

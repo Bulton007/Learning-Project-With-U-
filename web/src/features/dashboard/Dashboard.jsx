@@ -49,13 +49,13 @@ function OrderDetails({ order, close }) {
 }
 
 function SavedItems() {
-  const read = useRead('saved-items')
+  const [page, setPage] = useState(0)
+  const read = useRead('saved-items?' + new URLSearchParams({ offset: page * 8, limit: 8 }))
   return (
     <aside className="min-w-0 rounded-3xl border border-line bg-panel p-5 sm:p-7">
       <h2 className="flex items-center gap-2 text-xl"><Heart className="text-brand" size={20}/>Saved items</h2>
       <ReadState read={read} noun="saved items"/>
-      {read.rows?.length === 0 && <p className="mt-4 text-sm text-muted">You haven’t saved any products yet.</p>}
-      {read.rows?.length === 8 && <p className="mt-1 text-sm text-muted">Your 8 most recent saves</p>}
+      {read.rows?.length === 0 && <p className="mt-4 text-sm text-muted">{page ? 'No more saved items.' : 'You haven’t saved any products yet.'}</p>}
       {read.rows?.map(item => (
         <article key={item.sku_id} className="mt-4 border-t border-line pt-4">
           <h3 className="font-bold">{item.name}</h3>
@@ -68,6 +68,7 @@ function SavedItems() {
           </div>
         </article>
       ))}
+      <Pages page={page} next={read.rows?.[0]?.total > (page + 1) * 8} change={setPage}/>
     </aside>
   )
 }
@@ -76,7 +77,7 @@ export default function Dashboard() {
   const [page, setPage] = useState(0)
   const [view, setView] = useState('All')
   const [selected, setSelected] = useState(null)
-  const orders = useRead('orders?' + new URLSearchParams({ view, offset: page * 25 }))
+  const orders = useRead('orders?' + new URLSearchParams({ view, offset: page * 25, limit: 25 }))
   const latest = orders.rows?.[0]
   const order = orders.rows?.find(item => item.order_id === selected)
   return (

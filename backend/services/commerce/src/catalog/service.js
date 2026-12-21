@@ -36,8 +36,9 @@ export function catalogStore(pool) {
         .execute('commerce.SetShoppingItem')
       return result.recordset
     },
-    async savedItems(actorId) {
-      const result = await actor(actorId).execute('commerce.GetSavedItems')
+    async savedItems(actorId, offset = 0, limit = 8) {
+      const result = await actor(actorId).input('offset', sql.Int, integer(offset, 0))
+        .input('limit', sql.Int, integer(limit, 1, 100)).execute('commerce.GetSavedItems')
       return result.recordset
     },
   }

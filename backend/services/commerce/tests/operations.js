@@ -40,6 +40,19 @@ export async function operations(call, query, token, otherSeller) {
   const [vendor] = await get('/suppliers')
   await write('/suppliers/' + supplierId, { ...supplier, contact: 'Purchasing', version: vendor.edit_version },
     200, randomUUID(), 'PUT')
+  await write('/suppliers', { name: 'Inactive depot', contact: 'Office', active: false })
+  const vendorFirst = await get('/suppliers?limit=1')
+  const vendorSecond = await get('/suppliers?limit=1&offset=1')
+  assert.equal(vendorFirst[0].total, 2)
+  assert.equal(vendorSecond[0].total, 2)
+  assert.notEqual(vendorFirst[0].id, vendorSecond[0].id)
+  assert.equal((await get('/suppliers?search=depot&activeOnly=true&limit=1'))[0].total, 1)
+  assert.deepEqual(await get('/suppliers?activeOnly=true&offset=1&limit=1'), [])
+  for (const path of ['/suppliers', '/purchase-orders', '/incoming', '/history']) {
+    await get(path + '?limit=0', 400)
+    await get(path + '?limit=101', 400)
+    await get(path + '?offset=-1', 400)
+  }
   const positionId = row.position_id
   const purchase = { reference: 'OPS-1', warehouseId, supplierId, expectedOn: '2027-02-20',
     lines: [{ positionId, units: 6, unitCostKhr: 34000 }] }
@@ -48,6 +61,13 @@ export async function operations(call, query, token, otherSeller) {
   await write('/purchase-orders', purchase, 409)
   const [line] = await get('/purchase-orders')
   assert.equal(line.outstanding, 6)
+  assert.equal((await get('/purchase-orders?limit=1'))[0].total, 1)
+  assert.deepEqual(await get('/purchase-orders?limit=1&offset=1'), [])
+  const incoming = await get('/incoming?limit=1&positionId=' + positionId)
+  assert.equal(incoming[0].purchase_line_id, line.purchase_line_id)
+  assert.equal(incoming[0].total, 1)
+  assert.deepEqual(await get('/incoming?limit=1&offset=1&positionId=' + positionId), [])
+  assert.deepEqual(await get('/incoming?positionId=' + randomUUID()), [])
   const receipt = { positionId, kind: 'receive', purchaseLineId: line.purchase_line_id, units: 4, reason: 'First shipment' }
   const event = randomUUID()
   await write('/stock-movements', receipt, 200, event)
@@ -64,6 +84,11 @@ export async function operations(call, query, token, otherSeller) {
   await write('/stock-movements', { ...movement, kind: 'adjust_out' })
   assert.equal((await get('/inventory?warehouse=' + warehouseId))[0].available, 2)
   assert.equal((await get('/history?positionId=' + positionId)).length, 5)
+  const historyFirst = await get('/history?limit=1&positionId=' + positionId)
+  const historySecond = await get('/history?limit=1&offset=1&positionId=' + positionId)
+  assert.equal(historyFirst[0].total, 5)
+  assert.equal(historySecond[0].total, 5)
+  assert.notEqual(historyFirst[0].event_id, historySecond[0].event_id)
   const threshold = '/positions/' + positionId + '/reorder-point'
   const request = randomUUID()
   const update = { previous: 2, reorderPoint: 1 }

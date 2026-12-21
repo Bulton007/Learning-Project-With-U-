@@ -24,7 +24,7 @@ class AdministrationController {
         this.commerce = commerce;
     }
 
-    record Query(String actorId, UUID sellerId, String resource, UUID targetId, int offset) {}
+    record Query(String actorId, UUID sellerId, String resource, UUID targetId, int offset, int limit, String search, boolean activeOnly) {}
     record Command(String actorId, UUID sellerId, UUID requestId, String operation, UUID targetId, Object data) {}
     record Warehouse(@NotBlank @Size(max=128) String name,
                      @NotNull @Pattern(regexp="[A-Z0-9][A-Z0-9._-]{0,31}") String code) {}
@@ -49,8 +49,8 @@ class AdministrationController {
                     @NotNull @Pattern(regexp="adjust_in|adjust_out|hold|clear_hold|receive|cancel_incoming") String kind,
                     @NotNull @Positive Integer units, @NotBlank @Size(max=300) String reason) {}
 
-    private String query(Principal actor, UUID seller, String resource, UUID target, int offset) {
-        return commerce.exchange("/internal/administration", new Query(actor.getName(), seller, resource, target, offset));
+    private String query(Principal actor, UUID seller, String resource, UUID target, int offset, int limit) {
+        return commerce.exchange("/internal/administration", new Query(actor.getName(), seller, resource, target, offset, limit, "", false));
     }
 
     private String change(Principal actor, UUID seller, UUID key, String operation, UUID target, Object data) {
@@ -59,24 +59,31 @@ class AdministrationController {
 
     @GetMapping("/products/{skuId}")
     String product(Principal actor, @PathVariable UUID sellerId, @PathVariable UUID skuId) {
-        return query(actor, sellerId, "product", skuId, 0);
+        return query(actor, sellerId, "product", skuId, 0, 1);
     }
 
     @GetMapping("/suppliers")
-    String suppliers(Principal actor, @PathVariable UUID sellerId) {
-        return query(actor, sellerId, "suppliers", null, 0);
+    String suppliers(Principal actor, @PathVariable UUID sellerId,
+                     @RequestParam(defaultValue="0") @Min(0) int offset,
+                     @RequestParam(defaultValue="25") @Min(1) @Max(100) int limit,
+                     @RequestParam(defaultValue="") @Size(max=100) String search,
+                     @RequestParam(defaultValue="false") boolean activeOnly) {
+        return commerce.exchange("/internal/administration",
+            new Query(actor.getName(), sellerId, "suppliers", null, offset, limit, search.strip(), activeOnly));
     }
 
     @GetMapping("/purchase-orders")
     String purchases(Principal actor, @PathVariable UUID sellerId,
-                     @RequestParam(defaultValue="0") @Min(0) int offset) {
-        return query(actor, sellerId, "purchases", null, offset);
+                     @RequestParam(defaultValue="0") @Min(0) int offset,
+                     @RequestParam(defaultValue="25") @Min(1) @Max(100) int limit) {
+        return query(actor, sellerId, "purchases", null, offset, limit);
     }
 
     @GetMapping("/history")
     String history(Principal actor, @PathVariable UUID sellerId, @RequestParam(required=false) UUID positionId,
-                   @RequestParam(defaultValue="0") @Min(0) int offset) {
-        return query(actor, sellerId, "history", positionId, offset);
+                   @RequestParam(defaultValue="0") @Min(0) int offset,
+                     @RequestParam(defaultValue="25") @Min(1) @Max(100) int limit) {
+        return query(actor, sellerId, "history", positionId, offset, limit);
     }
 
     @PostMapping("/warehouses")
