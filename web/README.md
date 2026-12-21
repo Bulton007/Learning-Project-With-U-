@@ -3,7 +3,10 @@
 Follow the [local setup guide](../docker/README.md) and run `npm run dev`
 from the root. Open the [shop](http://127.0.0.1:5173/). The same storefront is also at
 `/shop`. Catalog browsing is public. An admin can create an active SKU, receive
-stock and add an HTTPS image URL. Missing or broken images use a category icon.
+stock and add an HTTPS image URL. Missing or broken images use a labeled
+[reference thumbnail](../shared/catalog/README.md) from Wikimedia Commons or
+bundled artwork; other products retain their category icon. The shop banner
+restores the original Orbit 75 artwork with three selectable previews.
 The page checks for changes on focus and every minute while visible.
 
 Search by product name, SKU, brand or seller. Combine category, seller, brand,
@@ -50,3 +53,11 @@ appear under Active while another line is open.
 Order totals show original line prices and delivery fees. Saved products show
 current prices and availability. New accounts start empty. The saved-build
 preview was removed until builds have persistent storage.
+
+## Reference image checks
+
+Run the root JavaScript tests for resolver coverage. The existing commerce
+browser suite tests the image components against controlled API responses.
+To run the image browser check alone, start the built web preview and run
+node pipeline/product-images-browser.mjs from the repository root. Set
+CHROME_BIN for a local Chrome installation, or install Playwright Chromium.

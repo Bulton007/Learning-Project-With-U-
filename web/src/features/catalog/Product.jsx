@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { Armchair, Cable, Cpu, Heart, Laptop, LayoutGrid, Minus, Monitor, Mouse, Plus, ShoppingBag } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Armchair, Cable, Cpu, Heart, Keyboard, Laptop, LayoutGrid, Minus, Monitor, Mouse, Plus, ShoppingBag } from 'lucide-react'
 import { ReadState, useRead } from '../../../../shared/dashboard/reads'
 import { money } from '../../../../shared/dashboard/money'
+import { httpsImage, imageKind, keyboardTone, resolveImage } from './images'
+import { fallbackImages, keyboardStyles } from './media'
 
 export const categories = {
   '': ['All products', LayoutGrid], laptop: ['Laptops', Laptop], desktop: ['Desktops', Monitor],
@@ -9,13 +11,30 @@ export const categories = {
 }
 
 export function ProductImage({ item }) {
-  const [failed, setFailed] = useState(null)
-  const Shape = categories[item.category]?.[1] ?? Cable
-  return <span className="product-image" data-kind={item.category} aria-hidden="true">
-    {item.image_url && failed !== item.image_url
-      ? <img src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer"
-          onError={() => setFailed(item.image_url)}/>
-      : <Shape strokeWidth={1.25}/>}
+  const kind = imageKind(item)
+  const sellerImage = httpsImage(item.image_url)
+  // Reset failure state when the listing's image or hardware type changes.
+  const local = kind === 'keyboard' ? keyboardStyles[keyboardTone(item)].image : fallbackImages[kind]
+  return <ImagePreview key={JSON.stringify([sellerImage, kind, local])} item={item} kind={kind} sellerImage={sellerImage} local={local}/>
+}
+
+function ImagePreview({ item, kind, sellerImage, local }) {
+  const [failed, setFailed] = useState([])
+  const [remote, setRemote] = useState(null)
+  const needsReference = !sellerImage || failed.includes(sellerImage)
+  useEffect(() => {
+    if (!needsReference || !kind || kind === 'keyboard') return
+    let active = true
+    resolveImage(kind).then(image => { if (active) setRemote(image) })
+    return () => { active = false }
+  }, [kind, needsReference])
+  const source = [sellerImage, remote, local].find(url => url && !failed.includes(url))
+  const reference = source && source !== sellerImage
+  const Shape = kind === 'keyboard' ? Keyboard : categories[item.category]?.[1] ?? Cable
+  return <span className="product-image" data-kind={item.category}>
+    {source ? <img key={source} src={source} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          onError={() => setFailed(previous => [...previous, source])}/> : <Shape aria-hidden="true" strokeWidth={1.25}/>}
+    {reference && <span className="image-caption" aria-label="Reference image, not the seller's photo">Reference image</span>}
   </span>
 }
 

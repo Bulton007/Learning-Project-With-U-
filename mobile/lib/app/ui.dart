@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/network/api.dart';
+import '../core/network/product_images.dart';
 import 'store.dart';
 
 void notice(BuildContext context, String message) {
@@ -141,23 +142,88 @@ class _QueryState extends State<Query> {
   );
 }
 
-class ProductImage extends StatelessWidget {
+class ProductImage extends StatefulWidget {
   final RowData item;
   const ProductImage(this.item, {super.key});
   @override
+  State<ProductImage> createState() => _ProductImageState();
+}
+
+class _ProductImageState extends State<ProductImage> {
+  String? kind, local;
+  Uri? seller, remote;
+  final failed = <String>{};
+  int version = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    reset();
+  }
+
+  @override
+  void didUpdateWidget(ProductImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (kind != imageKind(widget.item) ||
+        seller != httpsImage(widget.item['image_url']) ||
+        fallbackFile(oldWidget.item) != fallbackFile(widget.item)) {
+      reset();
+    }
+  }
+
+  void reset() {
+    version++;
+    kind = imageKind(widget.item);
+    seller = httpsImage(widget.item['image_url']);
+    final file = fallbackFile(widget.item);
+    local = file == null ? null : 'assets/catalog/$file';
+    remote = null;
+    failed.clear();
+    if (seller == null) resolve();
+  }
+
+  Future<void> resolve() async {
+    final current = version;
+    final image = await productImages.resolve(kind);
+    if (mounted && current == version && image != null) {
+      setState(() => remote = image);
+    }
+  }
+
+  void error(String source) {
+    final current = version;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || current != version || failed.contains(source)) return;
+      setState(() => failed.add(source));
+      if (source == seller?.toString()) resolve();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final icon = switch (item['category']) {
+    final icon = switch (kind ?? widget.item['category']) {
       'desktop' => Icons.desktop_windows_rounded,
       'laptop' => Icons.laptop_mac_rounded,
-      'component' => Icons.memory_rounded,
+      'component' || 'gpu' || 'ram' => Icons.memory_rounded,
       'furniture' => Icons.chair_outlined,
+      'mouse' => Icons.mouse_outlined,
+      'keyboard' => Icons.keyboard_alt_outlined,
+      'monitor' => Icons.monitor_outlined,
       _ => Icons.headphones_rounded,
     };
     final tone = Theme.of(context).colorScheme;
     final placeholder = Center(
       child: Icon(icon, size: 46, color: tone.onSecondaryContainer),
     );
-    final url = Uri.tryParse(item['image_url'] ?? '');
+    String? source;
+    for (final candidate in [seller?.toString(), remote?.toString(), local]) {
+      if (candidate != null && !failed.contains(candidate)) {
+        source = candidate;
+        break;
+      }
+    }
+    final reference = source != null && source != seller?.toString();
+    final selected = source;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -168,13 +234,74 @@ class ProductImage extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
       ),
-      child: url?.scheme == 'https' && url!.host.isNotEmpty
-          ? Image.network(
-              url.toString(),
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => placeholder,
-            )
-          : placeholder,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 100;
+          Widget image = placeholder;
+          if (selected != null) {
+            Widget onError(BuildContext _, Object __, StackTrace? ___) {
+              error(selected);
+              return placeholder;
+            }
+
+            image = Padding(
+              padding: EdgeInsets.fromLTRB(
+                5,
+                5,
+                5,
+                reference && !compact ? 20 : 5,
+              ),
+              child: selected == local
+                  ? Image.asset(
+                      selected,
+                      key: ValueKey(selected),
+                      fit: BoxFit.contain,
+                      errorBuilder: onError,
+                    )
+                  : Image.network(
+                      selected,
+                      key: ValueKey(selected),
+                      fit: BoxFit.contain,
+                      errorBuilder: onError,
+                    ),
+            );
+          }
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              image,
+              if (reference)
+                Positioned(
+                  left: 4,
+                  bottom: 4,
+                  child: Semantics(
+                    label: "Reference image, not the seller's photo",
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tone.surface.withValues(alpha: .9),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          compact ? 'Ref.' : 'Reference image',
+                          style: TextStyle(
+                            fontSize: compact ? 9 : 10,
+                            color: tone.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

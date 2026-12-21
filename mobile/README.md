@@ -9,6 +9,10 @@ review to generate the code. Use a second device or import a screenshot in
 a supported banking app. Return to the app for verification or reopen the
 payment in **Orders → Transaction history**.
 
+Product images prioritize seller-provided HTTPS URLs. Missing or broken images
+use the same labeled [Commons reference previews and offline fallbacks](../shared/catalog/README.md)
+as the web shop. The original Orbit 75 color previews are bundled on-device.
+
 ## 3D Studio
 
 Open **3D Studio** on the shop banner or use the cube icon in the top bar.
