@@ -1,8 +1,8 @@
-.checkout-center, .checkout-demo {
+.checkout-center {
   display: grid; justify-items: center; text-align: center; gap: 14px; padding-block: 20px;
   font-size: 14px;
 }
-.checkout-center strong { font-size: 19px; letter-spacing: -.03em; }
+.checkout-center > strong { font-size: 19px; letter-spacing: -.03em; }
 .checkout-success, .checkout-orbit {
   display: grid; place-items: center; width: 80px; height: 80px;
   border-radius: 50%; background: var(--tint); color: var(--brand); position: relative;
@@ -25,13 +25,17 @@
 }
 .checkout-payment { color: var(--brand); background: var(--tint); border-color: var(--brand); }
 .checkout-preview small { margin-left: auto; color: var(--muted); }
-.checkout-demo { background: var(--surface); border-radius: 15px; padding: 16px; gap: 7px; }
-.checkout-demo svg { border-radius: 12px; }
-.checkout-demo p { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   .checkout-orbit::before { animation: orbit .88s linear infinite; }
   .checkout-success { animation: arrive .48s cubic-bezier(.2,.8,.35,1.45); }
-  .checkout-demo { animation: enter .24s ease-out; }
   @keyframes orbit { to { transform: rotate(360deg); } }
   @keyframes arrive { from { opacity: 0; transform: scale(.6); } }
+}
+.checkout-receipt { padding-block: 0; gap: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .checkout-orbit::after {
+    content: ''; position: absolute; inset: -2px; border-radius: inherit;
+    border: 1px solid var(--brand); animation: bb-ripple 1.6s ease-out infinite;
+  }
+  @keyframes bb-ripple { to { transform: scale(1.48); opacity: 0; } }
 }

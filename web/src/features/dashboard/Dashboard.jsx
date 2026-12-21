@@ -1,3 +1,5 @@
+import Insights from '../../../../shared/dashboard/Insights'
+import Notifications from '../../../../shared/dashboard/Notifications'
 import Payments from '../../../../shared/dashboard/Payments'
 import Delivery from '../orders/Delivery'
 import { useState } from 'react'
@@ -77,6 +79,8 @@ function SavedItems() {
 export default function Dashboard() {
   const [page, setPage] = useState(0)
   const [view, setView] = useState('All')
+  const [notice, setNotice] = useState(null)
+  const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState(null)
   const orders = useRead('orders?' + new URLSearchParams({ view, offset: page * 25, limit: 25 }))
   const latest = orders.rows?.[0]
@@ -85,7 +89,10 @@ export default function Dashboard() {
     <>
       <div className="my-7 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl">My dashboard</h1>
-        <Refresh time={orders.time}/>
+        <div className="flex flex-wrap gap-2">
+          <Notifications openItem={setNotice}/>
+          <Refresh time={orders.time}/>
+        </div>
       </div>
       {page === 0 && view === 'All' && orders.rows && (
         <section className="relative isolate overflow-hidden rounded-3xl bg-[#21154a] p-6 text-white sm:p-10">
@@ -105,6 +112,7 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+      <Insights/>
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
         <section className="min-w-0 rounded-3xl border border-line bg-panel p-5 sm:p-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -136,6 +144,10 @@ export default function Dashboard() {
         <SavedItems/>
       </div>
       <Payments/>
+      {notice && <Details title={notice.reference} busy={busy} close={() => setNotice(null)}>
+        <p className="font-bold">Order total · {money(notice.total_khr)}</p>
+        <Delivery id={notice.order_id} busy={busy} setBusy={setBusy}/>
+      </Details>}
       {order && <OrderDetails order={order} close={() => setSelected(null)}/>}
     </>
   )

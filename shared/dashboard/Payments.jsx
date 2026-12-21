@@ -58,25 +58,28 @@ export function BakongPayment({ orderId, base = '', initial, onChange }) {
   const left = Math.max(0, Math.ceil((Date.parse(payment?.expires_at) - now) / 1000))
   const image = !manager && pending && !review && left > 0 && payment?.image
   return <section className="bb-pay" aria-label="Bakong payment">
-    <div className="flex flex-wrap items-center justify-center gap-2 font-bold">
-      {payment?.status === 'paid' ? <CheckCircle2 className="text-good"/> : <QrCode size={21}/>}
-      Bakong KHQR {payment?.provider === 'sit' && <b className="text-alert">Test only</b>}
-    </div>
-    {(payment || initial) && <strong className="text-2xl">{money(payment?.amount_khr ?? initial?.amount_khr)}</strong>}
-    <span className="text-xs text-muted">{payment?.reference ?? initial?.reference}</span>
+    <span className="bb-tag">{payment?.provider === 'sit' ? 'Test only' :
+      image ? 'Scan to pay' : 'Payment details'}</span>
+    <h3><QrCode size={21}/> Bakong KHQR</h3>
+    {image && <div className="bb-code">
+      <img src={'data:image/png;base64,' + image} alt="Scan this KHQR in your banking app"/>
+    </div>}
+    {payment?.status === 'paid' && <span className="bb-verified"><CheckCircle2 size={44}/></span>}
+    {!failure && !manager && pending && !review && !image && left !== 0 && <div className="checkout-rail"/>}
+    {payment && <strong>{money(payment.amount_khr)}</strong>}
+    <span className="text-xs text-muted">{payment?.reference}</span>
     {image && <>
-      <div className="bb-code"><img src={'data:image/png;base64,' + image} alt="Scan this KHQR in your banking app"/></div>
       <b className="flex items-center gap-2"><Clock3 size={15}/> {Math.floor(left / 60)}:{String(left % 60).padStart(2,'0')} left</b>
-      <p>Scan with a banking app. Verify the recipient and amount before paying.</p>
-      <a className="text-brand font-bold" href={'data:image/png;base64,' + image} download="ByteBay-KHQR.png">Save QR image</a>
+      <p>Scan with your banking app.<br/>Check the recipient and amount before paying.</p>
     </>}
     <p role="status">{review ? 'Needs review. Keep your receipt and do not pay again.' :
       pending && !manager && left === 0 ? 'Code expired. Checking for a final transfer. Do not pay again.' :
       payment?.status === 'paid' ? 'Payment verified' : payment?.status === 'voided' ?
-      'Payment closed. Reserved stock released.' : payment ? label(payment) : 'Preparing payment…'}</p>
+      'Payment closed. Reserved stock released.' : image ? null : payment ? label(payment) : 'Preparing payment…'}</p>
     {failure && <p className="text-alert" role="alert">Verification unavailable. If you paid, keep your receipt and check again.</p>}
-    {pending && <button className="dash-action" disabled={busy} onClick={refresh}>
+    {pending && <button className="bb-verify" disabled={busy} onClick={refresh}>
       <RefreshCw className={busy ? 'account-spin' : ''} size={16}/>{busy ? 'Checking…' : 'Verify payment'}</button>}
+    {image && <a className="text-brand font-bold" href={'data:image/png;base64,' + image} download="ByteBay-KHQR.png">Save QR image</a>}
     {payment?.bank_hash && <p className="text-xs text-muted">Bank reference<br/>{payment.bank_hash}</p>}
   </section>
 }

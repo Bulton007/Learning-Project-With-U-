@@ -23,6 +23,8 @@ export async function payments(call, query, staff, buyer) {
     await call('/checkout', 409, buyer, { ...input, method: 'cash_on_delivery' })
     return receipt.order_id
   }
+  const spending = async () => (await call('/insights', 200, buyer)).reduce((n,r) => n + BigInt(r.paid_khr), 0n)
+  const before = await spending()
   const order = await place()
   const path = '/payments/' + order + '/verify'
   await call('/payments', 401)
@@ -78,6 +80,17 @@ export async function payments(call, query, staff, buyer) {
   assert.equal(duplicate.status, 'pending')
   assert.equal(duplicate.reviewed, true)
   assert.equal(duplicate.image, null)
+  assert.equal(await spending(), before, 'sandbox orders excluded')
+  assert.ok((await call(base + '/insights', 200, staff)).some(r => Number(r.dispatched) > 0))
+  const updates = await call('/notifications', 200, buyer)
+  for (const kind of ['paid', 'dispatch', 'deliver']) {
+    assert.ok(updates.some(r => r.order_id === order && r.kind === kind))
+  }
+  const review = updates.find(r => r.order_id === other && r.kind === 'review')
+  assert.ok(review?.unread)
+  const read = { ids: [review.notice_key] }
+  assert.equal((await call('/notifications/read', 200, staff, read)).acknowledged, 0)
+  assert.equal((await call('/notifications/read', 200, buyer, read)).acknowledged, 1)
   await query(`DELETE FROM commerce.seller_roles WHERE seller_id='${sku.seller_id}' AND account_id=(
     SELECT id FROM commerce.accounts WHERE email='shopper@example.test')`)
 }
