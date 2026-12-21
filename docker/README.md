@@ -33,8 +33,30 @@ Vite watches UI changes at 127.0.0.1 on ports 5173 and 5174.
 | `npm run dev:up` | Set up the database, build and launch the five services, then wait for readiness. Leave existing Vite processes running. |
 | `npm run dev:stop` | Stop the local containers without removing the SQL volume. Use Ctrl+C for Vite. |
 | `npm run db:setup` | Start or update just SQL Server and Redis. |
+| `npm run db:seed-demo` | Optionally add the local demo store and inventory. |
 | `npm run migrate` | Apply migrations using explicit installer credentials or the running local profile when no SQL settings are present. |
 | `npm run db:stop` | Same as `npm run dev:stop`. |
+
+### Optional demo store
+
+A new database intentionally has no public listings. To populate the shop for
+local testing, keep `npm run dev` running and open a second terminal at the repository root:
+
+```powershell
+npm run db:seed-demo
+```
+
+Refresh [the shop](http://127.0.0.1:5173/shop) or the mobile catalog. The command
+creates 18 listings, initial stock movements, and a separate **ByteBay Demo
+(local test)** seller. The web and mobile use labeled reference images for
+the sample listings; this is not a seller's real merchandise photography.
+Run again safely: existing SKUs, prices and stock are not overwritten.
+
+To manage the demo store in the dashboard, first register a local customer
+account and run `npm run db:seed-demo -- --manager=your-registered-email`.
+This grants manager access only to the demo seller. Sign out and back in to
+refresh permissions. The seed never runs on startup or migrations and refuses
+custom SQL connection settings.
 
 ### Check a proxy failure
 

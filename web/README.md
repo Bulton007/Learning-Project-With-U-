@@ -6,7 +6,15 @@ from the root. Open the [shop](http://127.0.0.1:5173/). The same storefront is a
 stock and add an HTTPS image URL. Missing or broken images use a labeled
 [reference thumbnail](../shared/catalog/README.md) from Wikimedia Commons or
 bundled artwork; other products show an explicitly labeled category preview. The shop banner
-restores the original Orbit 75 artwork with three selectable previews.
+restores the original layered Orbit 75 renderer with three color themes.
+Drag or use the arrow keys to rotate; select **Lift keys** to expose the
+switches, **Assemble** to put the keycaps back, and **Reset** to restore the
+original angle. Idle motion can be paused and respects reduced-motion preferences.
+A static poster is available if a canvas cannot be created.
+
+A fresh database has no listings to display. Run the optional
+`npm run db:seed-demo` in another terminal once the local database is ready,
+then refresh. See the [demo store setup](../docker/README.md#optional-demo-store).
 The web keeps a fallback visible while external images load, and attempts a
 known Commons file redirect if its metadata lookup fails.
 The page checks for changes on focus and every minute while visible.
@@ -52,7 +60,11 @@ saved products. Filters apply to the entire order history before pagination
 not contact a courier. An order with a partially returned shipment can still
 appear under Active while another line is open.
 
-Order totals show original line prices and delivery fees. Saved products show
+The dashboard includes a status donut and monthly order-value graph, based
+on the latest 25 orders (or all orders when fewer exist). They remain independent
+of the order-history filter and pagination. Values are original order totals,
+including original delivery fees, before returns and cancellations—not net
+spending. Order totals show original line prices and delivery fees. Saved products show
 current prices and availability. New accounts start empty. The saved-build
 preview was removed until builds have persistent storage.
 
@@ -63,3 +75,5 @@ browser suite tests the image components against controlled API responses.
 To run the image browser check alone, start the built web preview and run
 node pipeline/product-images-browser.mjs from the repository root. Set
 CHROME_BIN for a local Chrome installation, or install Playwright Chromium.
+With both built previews running on ports 4173 (web) and 4174 (admin),
+run `node pipeline/dashboard-charts-browser.mjs` for controlled chart checks.

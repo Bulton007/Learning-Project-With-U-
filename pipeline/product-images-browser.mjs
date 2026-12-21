@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { pathToFileURL } from 'node:url'
+import { demoProducts } from '../backend/services/commerce/db/demo-catalog.js'
 
 const media = name => readFileSync(new URL('../shared/catalog/media/' + name + '.webp', import.meta.url))
 const rows = [
@@ -107,10 +108,39 @@ export async function productImages(browser, origin = 'http://127.0.0.1:4173') {
     assert.equal(await src(cpu), 'https://images.example.test/slow.webp')
     assert.equal(await cpu.getByText('Category preview', { exact: true }).count(), 0)
     assert.equal(requests.includes('File:Xbox One Chat Headset.jpg'), false)
+    const board = page.getByRole('img', { name: /3D Orbit 75 keyboard/ })
+    await board.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => {
+      const c = document.querySelector('canvas.keyboard-canvas')
+      return c && c.width > 300 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0)
+    })
+    const frame = () => board.evaluate(c => c.toDataURL())
+    const changed = old => page.waitForFunction(before => document.querySelector('canvas.keyboard-canvas').toDataURL() !== before, old)
+    let before = await frame()
     await card('Carbon lime').click()
-    assert.match(await page.locator('.hero-keyboard img').getAttribute('src'), /orbit-carbon/)
+    await changed(before)
+    assert.equal(await card('Carbon lime').getAttribute('aria-pressed'), 'true')
+    before = await frame()
     await card('Peach cream').click()
-    assert.match(await page.locator('.hero-keyboard img').getAttribute('src'), /orbit-peach/)
+    await changed(before)
+    before = await frame()
+    await page.getByRole('button', { name: 'Lift keys', exact: true }).click()
+    await changed(before)
+    assert.equal(await card('Assemble').getAttribute('aria-pressed'), 'true')
+    before = await frame()
+    await board.focus()
+    await page.keyboard.press('ArrowRight')
+    await changed(before)
+    before = await frame()
+    const bounds = await board.boundingBox()
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(bounds.x + bounds.width * .7, bounds.y + bounds.height * .4, { steps: 5 })
+    await page.mouse.up()
+    await changed(before)
+    await card('Assemble').click()
+    await page.getByRole('button', { name: 'Reset keyboard view' }).click()
+    assert.equal(await card('Lift keys').getAttribute('aria-pressed'), 'false')
     await card('View NovaBook 14 · NB-14').click()
     await page.getByRole('dialog').getByText('Reference image', { exact: true }).waitFor()
     assert.equal(requests.filter(title => title === 'File:Laptop image.jpg').length, 1)
@@ -126,11 +156,54 @@ export async function productImages(browser, origin = 'http://127.0.0.1:4173') {
   }
 }
 
+// Exercise the demo fixture using the same catalog envelope and paging as the API.
+// SQL-side persistence is verified independently by the commerce integration test.
+export async function demoInventory(browser, origin = 'http://127.0.0.1:4173') {
+  const context = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  page.setDefaultTimeout(10000)
+  let seeded = false
+  try {
+    await page.route('**/api/v1/**', route => {
+      const url = new URL(route.request().url())
+      if (url.pathname.includes('/auth/')) return route.fulfill({ status: 401, json: {} })
+      if (url.pathname.endsWith('/options')) return route.fulfill({ json: [] })
+      const category = url.searchParams.get('category')
+      const items = seeded ? demoProducts.filter(p => !category || p.category === category) : []
+      const offset = Number(url.searchParams.get('offset') || 0), limit = Number(url.searchParams.get('limit') || 12)
+      return route.fulfill({ json: items.slice(offset, offset + limit).map(p => ({
+        ...p, sku_id: p.code, sku: p.code, available: p.units, price_khr: p.priceKhr,
+        seller: 'ByteBay Demo (local test)', seller_id: 'demo', total: items.length, active: true,
+      })) })
+    })
+    await page.route('https://commons.wikimedia.org/**', route => route.abort())
+    await page.goto(origin + '/shop')
+    await page.getByText('No active products in the store yet.').waitFor()
+    await page.getByRole('button', { name: 'Desktops', exact: true }).click()
+    await page.getByText('No active listings in Desktops yet.').waitFor()
+    seeded = true
+    await page.reload()
+    await page.getByRole('heading', { name: 'All products (18)' }).waitFor()
+    assert.equal(await page.locator('.product-grid > *').count(), 12)
+    await page.getByRole('button', { name: 'Desktops', exact: true }).click()
+    await page.getByRole('heading', { name: 'Desktops (2)' }).waitFor()
+    assert.equal(await page.locator('.product-grid > *').count(), 2)
+    await page.locator('.product-grid img[data-visible="true"]').first().waitFor()
+    await page.getByRole('button', { name: 'All products', exact: true }).click()
+    await page.getByRole('heading', { name: 'All products (18)' }).waitFor()
+    await page.getByRole('button', { name: /next/i }).click()
+    await page.waitForFunction(() => document.querySelector('.product-grid').children.length === 6)
+  } finally {
+    await context.close()
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN })
   try {
     await productImages(browser)
-    console.log('Product image browser checks passed.')
+    await demoInventory(browser)
+    console.log('Product image, keyboard and demo catalog browser checks passed.')
   } finally {
     await browser.close()
   }

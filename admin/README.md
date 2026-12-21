@@ -24,7 +24,12 @@ Real stock reads always enforce the specific seller assignment on the server.
 
 Select a seller and warehouse. The cards show totals across the selected
 warehouses regardless of search, status or page. Low and out-of-stock counts
-are per SKU per warehouse. Stock positions show 12 rows per page. Combine a
+are per SKU per warehouse. **Stock health** shows a donut of in-stock,
+low-stock and out-of-stock positions; select a legend row to filter the
+stock table. **Warehouse supply** compares available and incoming units
+using the same complete warehouse totals. Both charts follow the selected
+seller/warehouse but never narrow their totals to the table's current page
+or search. Stock positions show 12 rows per page. Combine a
 product or SKU search with a status filter, then open a position to see its
 reorder point, holds, reservations and open purchase lines.
 

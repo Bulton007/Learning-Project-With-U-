@@ -1,6 +1,7 @@
 import 'package:bytebay/app/ui.dart';
 import 'package:bytebay/core/network/product_images.dart';
 import 'package:bytebay/features/catalog/keyboard_hero.dart';
+import 'package:bytebay/features/catalog/keyboard_painter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -148,6 +149,34 @@ void main() {
     await tester.tap(find.byTooltip('Peach cream'));
     await tester.pumpAndSettle();
     expect(find.text('Orbit 75 · Peach cream'), findsOneWidget);
+    OrbitKeyboardPainter pose() =>
+        tester
+                .widget<CustomPaint>(
+                  find.byWidgetPredicate(
+                    (widget) =>
+                        widget is CustomPaint &&
+                        widget.painter is OrbitKeyboardPainter,
+                  ),
+                )
+                .painter!
+            as OrbitKeyboardPainter;
+    expect(pose().theme, 2);
+    await tester.tap(find.text('Lift keys'));
+    await tester.pumpAndSettle();
+    expect(pose().lift, 1);
+    final initialYaw = pose().yaw;
+    await tester.drag(
+      find.byKey(const ValueKey('orbit-keyboard')),
+      const Offset(80, 20),
+    );
+    await tester.pumpAndSettle();
+    expect(pose().yaw, isNot(initialYaw));
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(pose().yaw, initialYaw);
+    await tester.tap(find.text('Assemble'));
+    await tester.pumpAndSettle();
+    expect(pose().lift, 0);
     await tester.tap(find.text('3D Studio'));
     expect(opened, isTrue);
   });

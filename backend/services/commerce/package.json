@@ -9,6 +9,7 @@
     "migrate": "node db/migrate.js",
     "test": "node --test tests/cache.test.js",
     "test:integration": "node --test tests/integration.test.js",
+    "test:demo": "node --test tests/demo.integration.test.js",
     "start": "node src/server.js"
   },
   "dependencies": {

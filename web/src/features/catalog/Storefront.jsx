@@ -142,7 +142,12 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
         {!panel && errors}
         <ReadState read={read} noun="products"/>
         {read.rows?.length === 0 && <div className="shop-empty">
-          <Search/><p>{filters.page ? 'No more products on this page.' : 'No products found.'}</p>
+          <Search/><p>{filters.page ? 'No more products on this page.' : Object.values(chips).some(Boolean)
+            ? 'No products match your filters.' : filters.category
+              ? 'No active listings in ' + categories[filters.category][0] + ' yet.'
+              : 'No active products in the store yet.'}</p>
+          {import.meta.env.DEV && !filters.page && !Object.values(chips).some(Boolean) &&
+            <p className="shop-seed-hint">For local testing, run <code>npm run db:seed-demo</code> in a separate terminal, then refresh.</p>}
           <button className="dash-action" onClick={() => { refresh(); update(defaults) }}>Show all products</button>
         </div>}
         <div className="product-grid">
