@@ -18,7 +18,7 @@ const payload = {
 };
 
 void main() {
-  test('choose known product types without guessing unknown accessories', () {
+  test('choose common product types and explicit category previews', () {
     expect(
       imageKind({'category': 'accessory', 'name': 'Orbit 75'}),
       'keyboard',
@@ -26,9 +26,9 @@ void main() {
     expect(imageKind({'category': 'accessory', 'name': 'Arc Mouse'}), 'mouse');
     expect(
       imageKind({'category': 'accessory', 'name': 'Gaming mouse pad'}),
-      isNull,
+      'accessory',
     );
-    expect(imageKind({'category': 'accessory', 'name': 'USB-C Hub'}), isNull);
+    expect(imageKind({'category': 'accessory', 'name': 'USB-C Hub'}), 'hub');
     expect(
       imageKind({'category': 'component', 'name': 'Aurora RTX 5070'}),
       'gpu',
@@ -37,7 +37,17 @@ void main() {
       imageKind({'category': 'component', 'name': 'Core DDR5 kit'}),
       'ram',
     );
+    expect(imageKind({'category': 'component', 'name': 'Ryzen 7 7700'}), 'cpu');
+    expect(
+      imageKind({'category': 'component', 'name': 'NVMe SSD 1 TB'}),
+      'storage',
+    );
+    expect(
+      imageKind({'category': 'furniture', 'name': 'Gaming chair'}),
+      'chair',
+    );
     expect(commonsUrl('keyboard'), isNull);
+    expect(commonsUrl('hub')!.queryParameters['iiurlwidth'], '500');
     expect(
       fallbackFile({'category': 'accessory', 'name': 'Orbit Noir'}),
       'orbit-carbon.webp',
@@ -52,6 +62,22 @@ void main() {
     expect(httpsImage('http://example.test/product.jpg'), isNull);
     expect(httpsImage('https://user:pass@example.test/x.jpg'), isNull);
     expect(commonsImage(payload).toString(), imageUrl);
+    expect(
+      commonsImage({
+        'query': {
+          'pages': [
+            {
+              'imageinfo': [
+                {
+                  'thumburl': 'https://commons.wikimedia.org/wiki/Special:FilePath/ComputerMouseCloseup.jpg?width=500',
+                },
+              ],
+            },
+          ],
+        },
+      }, 'mouse'),
+      commonsFilePath('mouse'),
+    );
     expect(
       commonsImage({
         'query': {'pages': []},

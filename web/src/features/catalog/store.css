@@ -71,7 +71,8 @@
 .product-image[data-kind=accessory] { --glow: #ef84b5; }
 .product-image[data-kind=furniture] { --glow: #fab369; }
 .product-image[data-kind=desktop] { --glow: #2cd6bb; }
-.product-image img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.product-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.product-image img[data-visible="false"] { opacity: 0; pointer-events: none; }
 .product-image > svg {
   width: 41%; height: 57%; transform: perspective(320px) rotateY(-25deg) rotateZ(-10deg);
   color: color-mix(in srgb, var(--glow) 55%, var(--ink));

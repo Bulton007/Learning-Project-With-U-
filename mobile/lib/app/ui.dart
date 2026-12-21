@@ -223,6 +223,10 @@ class _ProductImageState extends State<ProductImage> {
       }
     }
     final reference = source != null && source != seller?.toString();
+    final category =
+        reference &&
+        (categoryKinds.contains(kind) ||
+            (source == local && !fallbackFiles.containsKey(kind)));
     final selected = source;
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -275,7 +279,9 @@ class _ProductImageState extends State<ProductImage> {
                   left: 4,
                   bottom: 4,
                   child: Semantics(
-                    label: "Reference image, not the seller's photo",
+                    label: category
+                        ? "Category preview, not the seller's photo"
+                        : "Reference image, not the seller's photo",
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: tone.surface.withValues(alpha: .9),
@@ -287,7 +293,11 @@ class _ProductImageState extends State<ProductImage> {
                           vertical: 2,
                         ),
                         child: Text(
-                          compact ? 'Ref.' : 'Reference image',
+                          compact
+                              ? 'Ref.'
+                              : category
+                              ? 'Category preview'
+                              : 'Reference image',
                           style: TextStyle(
                             fontSize: compact ? 9 : 10,
                             color: tone.onSurface,
