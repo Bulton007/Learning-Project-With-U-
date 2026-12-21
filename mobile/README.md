@@ -5,6 +5,34 @@ and search without signing in. Open a product to see stock, specs, wishlist
 and cart controls. The Orders tab shows shipment status, tracking and
 cancellation for eligible orders. Checkout accepts cash on delivery.
 
+## 3D Studio
+
+Open **3D Studio** on the shop banner or use the cube icon in the top bar.
+The editor works offline and does not require an account. Drag the PC to
+orbit, pinch to zoom and double-tap to reset the view. Select a part and
+scroll to its three options. **Explode** separates the assembly. Pause the
+effects or use the device's reduced motion setting for a static preview.
+
+The eight-slot builder checks the modeled socket, memory family, board size,
+graphics card clearance, cooler limits and PSU capacity. **Apply compatible
+parts** prefers keeping the last choice. Verify real components against the
+manufacturer's specifications before ordering.
+
+**Setup designer** includes the custom PC by default. Select a prebuilt
+tower to replace the PC estimate. Choose **Top** to move the desk and
+equipment from above. Drag the desk to move the equipment with it.
+Use **PC left** or **PC right** to return to a preset arrangement. Hidden
+items are excluded from the total.
+
+Save replaces a single design on this device. Load restores the selections,
+positions, rotations and lighting. Anyone using the same installation can
+load it. No credentials, customer information or prices are saved with it.
+
+The total uses illustrative preset prices in KHR. **Check store** searches
+the first 48 in-stock results per model, sorted by price. Tap an exact
+name and category match to review the seller's product. Only real listings
+can enter the cart. Checkout obtains a fresh server quote.
+
 ## Android emulator on Windows
 
 Use Flutter 3.50.3 stable, the Android SDK and a running Android Studio emulator.
@@ -55,4 +83,4 @@ flutter build apk --debug
 The [mobile workflow](../.github/workflows/mobile.yml) runs these checks on
 Linux. The debug APK is intended for an emulator with access to the local
 gateway. Widget tests use controlled responses and never place real orders.
-The web design studio is separate from these native shopping screens.
+The renderer uses Flutter canvas geometry. Android and iOS share the Dart code.

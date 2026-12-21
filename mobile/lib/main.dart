@@ -10,6 +10,8 @@ import 'features/account/login.dart';
 import 'features/catalog/catalog.dart';
 import 'features/cart/shopping.dart';
 import 'features/orders/orders.dart';
+import 'features/setup_designer/layout.dart';
+import 'features/studio/studio.dart';
 
 void main() {
   final origin = gateway(
@@ -80,6 +82,15 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> with WidgetsBindingObserver {
   int selected = 0;
+  Layout draft = Layout();
+  void openStudio() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Studio(store, draft, (restored) => draft = restored),
+      ),
+    );
+  }
+
   Store get store => widget.store;
   @override
   void initState() {
@@ -164,6 +175,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           centerTitle: false,
           actions: [
             IconButton(
+              tooltip: 'Open 3D Studio',
+              icon: const Icon(Icons.view_in_ar_outlined),
+              onPressed: openStudio,
+            ),
+            IconButton(
               onPressed: () => widget.toggle(dark),
               tooltip: 'Change theme',
               icon: Icon(
@@ -184,7 +200,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               child: IndexedStack(
                 index: index,
                 children: [
-                  Catalog(store),
+                  Catalog(store, openStudio),
                   if (store.signedIn) ...[
                     Shopping(store, bag: false),
                     Shopping(store, bag: true),

@@ -91,6 +91,9 @@ class Store extends ChangeNotifier {
       cart = (responses[0] as List).cast<RowData>();
       saved = (responses[1] as List).cast<RowData>();
       listsReady = true;
+    } on ApiError {
+      if (current == _generation) listsReady = false;
+      rethrow;
     } finally {
       if (current == _generation) {
         revision++;
