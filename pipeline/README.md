@@ -9,7 +9,7 @@ configuration on pull requests and pushes to main. There is no deployment job.
 
 With Java 21 and Maven 3.9, run `mvn -f api/pom.xml verify` from the repository
 root. This runs HTTP tests with a simulated auth store and creates the runnable
-JAR used by the integration script. Leave loopback ports 8090 and 8091 free.
+JAR used by the integration script. Leave loopback ports 8090 through 8094 free.
 
 From the repository root run `npm ci` to install all three workspaces. Run
 `npm test -w @bytebay/commerce` for cache tests. The root tests also import the
@@ -28,6 +28,12 @@ history, duplicate payments and an offline cache. The final test starts Spring
 and Node with separate restricted SQL logins and checks registration, login,
 customer order isolation, seller access changes, logout, expiry, account
 disablement and rate limiting through the public API.
+
+The five-process test also checks route isolation, independent service keys,
+SQL permissions and catalog browsing while the orders service is down.
+The first-run job builds the Docker images, starts the local launcher and
+verifies readiness, catalog, filters and guest sessions through both Vite
+proxies. It also registers a disposable customer and signs in.
 
 ## Browser integration
 

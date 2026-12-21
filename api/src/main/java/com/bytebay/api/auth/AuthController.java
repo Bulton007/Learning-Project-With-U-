@@ -1,5 +1,7 @@
 package com.bytebay.api.auth;
 
+import org.springframework.context.annotation.Profile;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -12,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthentication;
 import org.springframework.web.bind.annotation.*;
 
+@Profile("!identity")
 @RestController
 @RequestMapping("/api/v1/auth")
 class AuthController {
@@ -28,14 +31,12 @@ class AuthController {
         @Override public String toString() { return "Session[redacted]"; }
     }
 
-    private final AuthService auth;
+    private final Identity auth;
 
     private final BrowserSessions browser;
-    private final AuthStore store;
 
-    AuthController(AuthService auth, BrowserSessions browser, AuthStore store) {
+    AuthController(Identity auth, BrowserSessions browser) {
         this.browser = browser;
-        this.store = store;
         this.auth = auth;
     }
 
@@ -64,7 +65,7 @@ class AuthController {
     Profile profile(BearerTokenAuthentication session) {
         var attributes = session.getTokenAttributes();
         return new Profile(session.getName(), (String) attributes.get("displayName"),
-            (String) attributes.get("email"), store.inventorySellers(session.getName()));
+            (String) attributes.get("email"), auth.inventorySellers(session.getName()));
     }
 
     @PostMapping("/logout")

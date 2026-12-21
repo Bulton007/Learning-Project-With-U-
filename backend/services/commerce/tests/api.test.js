@@ -25,44 +25,63 @@ async function call(path, status, token, data, key, method) {
   await response.body?.cancel()
 }
 
-async function start(t, command, args, env, probe) {
+async function start(t, command, args, env, probe, expected = 401) {
   const child = spawn(command, args, { env, stdio: 'inherit' })
   t.after(() => { child.kill() })
   for (let i = 0; i < 90; i++) {
     assert.equal(child.exitCode, null, command + ' exited during startup')
     const status = await fetch(probe, { signal: AbortSignal.timeout(1500) })
       .then(async r => { await r.body?.cancel(); return r.status }).catch(() => 0)
-    if (status === 401) return
+    if (status === expected) return child
     await sleep(500)
   }
   assert.fail(command + ' did not reach protected endpoint')
 }
 
-test('Spring Security, SQL Server, commerce and Redis', { timeout: 180000 }, async t => {
+test('Spring Security, SQL Server, commerce and Redis', { timeout: 240000 }, async t => {
   assert.equal(process.env.SQL_DATABASE, 'ByteBayTests')
   const owner = await openDatabase()
   const master = await openDatabase('master')
   t.after(async () => { await owner.close(); await master.close() })
   const query = async statement => (await owner.request().batch(statement)).recordset
-  const authPassword = 'A1!' + secret()
-  const commercePassword = 'B2!' + secret()
-  // Passwords consist only of a fixed prefix and random hex generated in this test.
-  for (const [login, password, role] of [
-    ['bb_test_auth', authPassword, 'bytebay_auth'],
-    ['bb_test_commerce', commercePassword, 'commerce_runtime'],
-  ]) {
-    await master.request().batch(`CREATE LOGIN [${login}] WITH PASSWORD = '${password}'`)
-    await query(`CREATE USER [${login}] FOR LOGIN [${login}]; ALTER ROLE [${role}] ADD MEMBER [${login}]`)
-  }
   const { PATH, JAVA_HOME, SQL_HOST, SQL_PORT, SQL_DATABASE, SQL_TRUST_LOCAL_CERT,
     REDIS_URL, REDIS_PASSWORD } = process.env
-  const common = { PATH, SQL_HOST, SQL_PORT, SQL_DATABASE, SQL_TRUST_LOCAL_CERT, COMMERCE_SECRET: secret() }
-  await start(t, process.execPath, ['src/server.js'], {
-    ...common, SQL_USER: 'bb_test_commerce', SQL_PASSWORD: commercePassword, REDIS_URL, REDIS_PASSWORD,
-  }, 'http://127.0.0.1:8091/internal/orders')
-  await start(t, 'java', ['-jar', '../../../api/target/bytebay-api.jar'], {
-    ...common, JAVA_HOME, BROWSER_COOKIE_SECURE: 'false', AUTH_SQL_USER: 'bb_test_auth', AUTH_SQL_PASSWORD: authPassword,
-  }, base + '/auth/me')
+  const sql = { PATH, SQL_HOST, SQL_PORT, SQL_DATABASE, SQL_TRUST_LOCAL_CERT }
+  const gateway = { PATH, JAVA_HOME, SPRING_PROFILES_ACTIVE: 'gateway', BROWSER_COOKIE_SECURE: 'false' }
+  const jar = ['-Xmx256m', '-jar', '../../../api/target/bytebay-api.jar']
+  const workers = {}
+  for (const [name, port, role] of [
+    ['inventory', 8091, 'bytebay_inventory'], ['catalog', 8092, 'bytebay_catalog'],
+    ['orders', 8093, 'bytebay_orders'], ['identity', 8094, 'bytebay_auth'],
+  ]) {
+    const login = 'bb_test_' + name
+    const password = 'A1!' + secret()
+    const key = secret()
+    gateway[name.toUpperCase() + '_SECRET'] = key
+    await master.request().batch(`CREATE LOGIN [${login}] WITH PASSWORD = '${password}'`)
+    await query(`CREATE USER [${login}] FOR LOGIN [${login}]; ALTER ROLE [${role}] ADD MEMBER [${login}]`)
+    if (name === 'identity') {
+      await start(t, 'java', jar, { ...sql, JAVA_HOME, SPRING_PROFILES_ACTIVE: 'identity',
+        AUTH_SQL_USER: login, AUTH_SQL_PASSWORD: password, IDENTITY_SECRET: key,
+      }, 'http://127.0.0.1:8094/api/v1/auth/me', 403)
+    } else {
+      workers[name] = await start(t, process.execPath, ['src/' + name + '/server.js'], {
+        ...sql, SQL_USER: login, SQL_PASSWORD: password, SERVICE_SECRET: key,
+        ...(name === 'inventory' && { REDIS_URL, REDIS_PASSWORD }),
+      }, 'http://127.0.0.1:' + port + '/internal/ready')
+    }
+  }
+  await start(t, 'java', jar, gateway, base + '/auth/me')
+  await call('/ready', 204)
+  const post = key => fetch('http://127.0.0.1:8092/internal/checkout', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: '{}',
+  })
+  assert.equal((await post(gateway.ORDERS_SECRET)).status, 401)
+  assert.equal((await post(gateway.CATALOG_SECRET)).status, 404)
+  const [rights] = await query(`EXECUTE AS USER='bb_test_catalog';
+    SELECT ISNULL(HAS_PERMS_BY_NAME('commerce.Checkout','OBJECT','EXECUTE'),0) AS unauthorized;
+    REVERT;`)
+  assert.equal(rights.unauthorized, 0)
 
   const user = { email: 'shopper@example.test', password: secret() }
   const credentials = { ...user, displayName: 'Shopper' }
@@ -138,4 +157,14 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 180000 }, asy
     const { browserAccounts } = await import('../../../../pipeline/browser.mjs')
     await t.test('React web and admin account flows', t => browserAccounts(t, query))
   }
+
+  await t.test('orders outage affects readiness but leaves public browsing available', async () => {
+    const stopped = new Promise(resolve => workers.orders.once('exit', resolve))
+    workers.orders.kill()
+    await stopped
+    await call('/ready', 503)
+    await call('/catalog', 200)
+    const { accessToken } = await call('/auth/login', 200, null, user)
+    await call('/orders', 503, accessToken)
+  })
 })

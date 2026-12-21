@@ -1,18 +1,21 @@
 // Private, loopback-only development stack. Never reset an existing SQL volume.
 import { spawn, spawnSync } from 'node:child_process'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { verifyRedis } from './verify-redis.js'
 import { openDatabase } from '../src/connection.js'
-import { connection, installer, readProfile, createProfile, localFile } from './local-profile.js'
+import { connection, installer, servicePasswords, readProfile, createProfile, localFile } from './local-profile.js'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
 const project = 'bytebay-local'
 const redisPort = '16379'
 const dockerEnv = { ...process.env, SQL_PORT: connection.SQL_PORT, REDIS_PORT: redisPort }
 const compose = ['compose', '-p', project, '-f', 'docker/database.yaml']
+
+const stack = [...compose, '-f', 'docker/services.yaml']
 
 function run(command, args, env, capture = false) {
   const result = spawnSync(command, args, {
@@ -22,6 +25,9 @@ function run(command, args, env, capture = false) {
     throw new Error('Docker is missing. Install Docker Desktop, start Linux containers, reopen PowerShell and run npm run db:setup.')
   }
   if (result.status !== 0) {
+    if (args.includes('docker/services.yaml')) {
+      throw new Error('Service startup or shutdown failed. Check the Docker output above and ensure port 8090 is free for ByteBay.')
+    }
     throw new Error(command === 'docker'
       ? 'Docker failed. Start Docker Desktop in Linux container mode, check docker info and docker compose version, and verify ports 14333 and 16379 are free.'
       : 'Could not apply migrations. Check the preceding SQL Server error.')
@@ -46,14 +52,27 @@ function composeEnv(profile) {
   return { ...dockerEnv, ACCEPT_EULA: 'Y', SQL_PASSWORD: profile.installer, REDIS_PASSWORD: profile.redis }
 }
 
+function stackEnv(profile) {
+  const env = { ...composeEnv(profile), AUTH_SQL_PASSWORD: profile.auth }
+  for (const [name, value] of Object.entries(servicePasswords(profile))) {
+    env[name.toUpperCase() + '_SQL_PASSWORD'] = value
+  }
+  for (const name of ['IDENTITY', 'CATALOG', 'INVENTORY', 'ORDERS']) {
+    env[name + '_SECRET'] = randomBytes(32).toString('hex')
+  }
+  return env
+}
+
 async function provision(profile) {
+  const accounts = [
+    ['bb_auth', 'bytebay_auth', profile.auth],
+    ['bb_commerce', 'commerce_runtime', profile.commerce],
+    ...Object.entries(servicePasswords(profile)).map(([name, value]) => ['bb_' + name, 'bytebay_' + name, value]),
+  ]
   Object.assign(process.env, installer(profile))
   const pool = await openDatabase()
   try {
-    for (const [login, role, password] of [
-      ['bb_auth', 'bytebay_auth', profile.auth],
-      ['bb_commerce', 'commerce_runtime', profile.commerce],
-    ]) {
+    for (const [login, role, password] of accounts) {
       // Login and role names are constants. Bind and quote the password on the
       // server. Never reset an existing login, even on a repeated setup.
       await pool.request().input('secret', password).query(`
@@ -67,7 +86,7 @@ async function provision(profile) {
       `)
     }
   } finally { await pool.close() }
-  for (const [user, password] of [['bb_auth', profile.auth], ['bb_commerce', profile.commerce]]) {
+  for (const [user, , password] of accounts) {
     process.env.SQL_USER = user
     process.env.SQL_PASSWORD = password
     const restricted = await openDatabase()
@@ -90,8 +109,30 @@ async function setup() {
   run('docker', [...compose, 'up', '-d', '--wait', '--wait-timeout', '240', 'db', 'redis'], composeEnv(profile))
   run(process.execPath, ['backend/services/commerce/db/migrate.js', '--create'], { ...process.env, ...installer(profile) })
   await provision(profile)
-  console.log('ByteBay is ready. SQL Server on 127.0.0.1:14333 and Redis on 127.0.0.1:16379.')
+  console.log('Database ready. SQL Server on 127.0.0.1:14333 and Redis on 127.0.0.1:16379.')
   console.log('Keep the private credentials in ' + localFile + '. Reuse npm run db:setup after pulling changes.')
+  return profile
+}
+
+async function up() {
+  const env = stackEnv(await setup())
+  run('docker', [...stack, 'build', 'identity', 'inventory'], env)
+  run('docker', [...stack, 'up', '-d', '--no-build', '--pull', 'never', '--no-deps',
+    'identity', 'inventory', 'catalog', 'orders', 'gateway'], env)
+  console.log('Waiting for identity, inventory, catalog and orders...')
+  const base = 'http://127.0.0.1:8090/api/v1'
+  const deadline = Date.now() + 120000
+  while (Date.now() < deadline) {
+    const status = await fetch(base + '/ready', { redirect: 'error', signal: AbortSignal.timeout(5000) })
+      .then(async r => { await r.body?.cancel(); return r.status }).catch(() => 0)
+    if (status === 204) {
+      console.log('ByteBay API ready at ' + base)
+      return
+    }
+    await sleep(1500)
+  }
+  run('docker', [...stack, 'ps', '-a'], env)
+  throw new Error('API unavailable on port 8090 after two minutes. Check Docker Desktop logs for bytebay-local.')
 }
 
 async function services(profile) {
@@ -124,12 +165,13 @@ async function services(profile) {
 
 try {
   if (process.argv[2] === 'setup') await setup()
+  else if (process.argv[2] === 'up') await up()
   else {
     const profile = readProfile()
     if (!profile) throw new Error('Run npm run db:setup first.')
-    if (process.argv[2] === 'stop') run('docker', [...compose, 'stop', 'db', 'redis'], composeEnv(profile))
+    if (process.argv[2] === 'stop') run('docker', [...stack, 'stop'], stackEnv(profile))
     else if (process.argv[2] === 'services') await services(profile)
-    else throw new Error('Choose setup, stop or services.')
+    else throw new Error('Choose setup, up, stop or services.')
   }
 } catch (error) {
   console.error(error.message)

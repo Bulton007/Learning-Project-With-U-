@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { once } from 'node:events'
 import { openDatabase, openCache } from '../src/connection.js'
-import { commerce } from '../src/inventory/service.js'
+import { commerce } from '../src/commerce.js'
 
 test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, async t => {
   assert.equal(process.env.SQL_DATABASE, 'ByteBayTests', 'Use the disposable Compose test project')
@@ -25,7 +25,7 @@ test('commerce against disposable SQL Server and Redis', { timeout: 60000 }, asy
   const receipt = event(3, { purchaseLineId: purchaseId })
 
   await t.test('migrations are repeatable and the service role has no table writes', async () => {
-    assert.equal((await query('SELECT * FROM commerce.schema_migrations')).length, 11)
+    assert.equal((await query('SELECT * FROM commerce.schema_migrations')).length, 12)
     const [rights] = await query(`
       EXECUTE AS USER = 'test_writer';
       SELECT ISNULL(HAS_PERMS_BY_NAME('commerce.stock_positions','OBJECT','UPDATE'),0) AS directWrite,

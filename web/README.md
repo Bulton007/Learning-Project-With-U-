@@ -1,7 +1,7 @@
 # Storefront
 
-Start [Spring Boot](../api/README.md), run `npm run dev:web` from the repository
-root and open the [shop](http://localhost:5173/). The same storefront is also at
+Follow the [local setup guide](../docker/README.md) and run `npm run dev`
+from the root. Open the [shop](http://127.0.0.1:5173/). The same storefront is also at
 `/shop`. Catalog browsing is public. An admin can create an active SKU, receive
 stock and add an HTTPS image URL. Missing or broken images use a category icon.
 The page checks for changes on focus and every minute while visible.

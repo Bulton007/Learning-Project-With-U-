@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!backend/
+!backend/services/
+!backend/services/commerce/
+!backend/services/commerce/package.json
+!backend/services/commerce/src/
+!backend/services/commerce/src/**
+**/.env*
+**/*.key
+**/*.pem

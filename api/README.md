@@ -130,10 +130,21 @@ seller permissions return 403.
 
 ## Run locally
 
+Run `npm ci` and `npm run dev` at the repository root with Docker Desktop
+running. See the [service map](../backend/README.md) and [Compose settings](../docker/services.yaml).
+The `gateway` profile serves the public endpoints on port 8090. Its
+`GET /api/v1/ready` returns 204 when all four services can query SQL Server,
+or 503 when a dependency is unavailable. Redis is optional for inventory.
+The `identity` profile accepts authenticated internal operations on port 8094.
+The local network uses HTTP. Keep private ports unpublished and use encrypted,
+authenticated service connections before deploying outside local development.
+
+### Native two-process compatibility mode
+
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm ci` at the repository root, then `npm run migrate`
-with the installer credentials to apply migrations through 011.
+with the installer credentials to apply migrations through 012.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,

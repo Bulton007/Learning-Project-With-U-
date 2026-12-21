@@ -1,0 +1,65 @@
+import sql from 'mssql'
+import { requests, uuid, integer, string } from '../parameters.js'
+
+export function ordersStore(pool) {
+  const { actor, scoped } = requests(pool)
+  return {
+    async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, offset }) {
+      const { recordset } = await scoped(actorId, sellerId)
+        .input('order_id', sql.UniqueIdentifier, orderId == null ? null : uuid(orderId))
+        .input('summary', sql.Bit, summary)
+        .input('stage', sql.VarChar(16), string(stage, 16))
+        .input('search', sql.NVarChar(100), string(search, 100))
+        .input('offset', sql.Int, integer(offset, 0))
+        .execute('commerce.ReadSellerOrders')
+      if (!orderId) return recordset
+      return recordset.map(({ items_json, events_json, ...row }) => ({
+        ...row, items: JSON.parse(items_json || '[]'), events: JSON.parse(events_json || '[]'),
+      }))
+    },
+    async sellerOrderAction(actorId, sellerId, { orderId, requestId, data }) {
+      const { recordsets } = await scoped(actorId, sellerId)
+        .input('order_id', sql.UniqueIdentifier, uuid(orderId))
+        .input('request_id', sql.UniqueIdentifier, uuid(requestId))
+        .input('action', sql.VarChar(12), string(data.action, 12))
+        .input('note', sql.NVarChar(200), string(data.note, 200).trim())
+        .input('amount', sql.BigInt, data.amountKhr == null ? null : integer(data.amountKhr, 0, Number.MAX_SAFE_INTEGER))
+        .execute('commerce.ApplySellerOrder')
+      return recordsets.at(-1)[0]
+    },
+    async checkout(actorId, { fee, delivery }) {
+      const request = actor(actorId).input('fee', sql.Int, integer(fee, 0))
+      if (delivery != null) {
+        if (delivery.method !== 'cash_on_delivery') throw new TypeError('Unsupported payment')
+        request.input('quote_id', sql.UniqueIdentifier, uuid(delivery.quoteId))
+          .input('recipient', sql.NVarChar(100), string(delivery.recipient, 100).trim())
+          .input('phone', sql.VarChar(16), string(delivery.phone, 16))
+          .input('address', sql.NVarChar(350), string(delivery.address, 350).trim())
+          .input('city', sql.NVarChar(100), string(delivery.city, 100).trim())
+      }
+      // The stock ledger may emit a movement count before the final result.
+      const { recordsets } = await request.execute('commerce.Checkout')
+      const [row] = recordsets.at(-1)
+      if (delivery) return row
+      const { items_json, ...quote } = row
+      return { ...quote, items: JSON.parse(items_json) }
+    },
+    async delivery(actorId, { orderId, cancel }) {
+      const request = actor(actorId).input('order_id', sql.UniqueIdentifier, uuid(orderId))
+      if (cancel) {
+        const { recordsets } = await request.input('cancel', sql.Bit, true).execute('commerce.OrderDelivery')
+        return recordsets.at(-1)
+      }
+      const { recordsets: [rows, shipments] } = await request.execute('commerce.ReadOrderDelivery')
+      return rows.map(row => ({ ...row, shipments }))
+    },
+    async orders(actorId, offset = 0, view = 'All') {
+      const result = await actor(actorId).input('offset', sql.Int, integer(offset, 0))
+        .input('view', sql.VarChar(16), string(view, 16))
+        .execute('commerce.GetCustomerOrders')
+      return result.recordset.map(({ items_json, ...order }) => ({
+        ...order, items: JSON.parse(items_json || '[]'),
+      }))
+    },
+  }
+}

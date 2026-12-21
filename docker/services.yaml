@@ -1,0 +1,75 @@
+# Local override for database.yaml. The launcher builds both images before up.
+x-database: &database
+  SQL_HOST: db
+  SQL_PORT: "1433"
+  SQL_DATABASE: ByteBay
+  SQL_TRUST_LOCAL_CERT: "true"
+
+services:
+  gateway:
+    image: bytebay-local-api
+    pull_policy: never
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      SPRING_PROFILES_ACTIVE: gateway
+      API_BIND: 0.0.0.0
+      BROWSER_COOKIE_SECURE: "false"
+      IDENTITY_URL: http://identity:8094
+      IDENTITY_SECRET: ${IDENTITY_SECRET:?}
+      INVENTORY_URL: http://inventory:8091
+      INVENTORY_SECRET: ${INVENTORY_SECRET:?}
+      CATALOG_URL: http://catalog:8092
+      CATALOG_SECRET: ${CATALOG_SECRET:?}
+      ORDERS_URL: http://orders:8093
+      ORDERS_SECRET: ${ORDERS_SECRET:?}
+
+  identity:
+    image: bytebay-local-api
+    build:
+      context: ../api
+      dockerfile: ../docker/api.Dockerfile
+    environment:
+      <<: *database
+      SPRING_PROFILES_ACTIVE: identity
+      API_BIND: 0.0.0.0
+      AUTH_SQL_USER: bb_auth
+      AUTH_SQL_PASSWORD: ${AUTH_SQL_PASSWORD:?}
+      IDENTITY_SECRET: ${IDENTITY_SECRET:?}
+
+  inventory:
+    image: bytebay-local-commerce
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    command: ["src/inventory/server.js"]
+    environment:
+      <<: *database
+      SERVICE_BIND: 0.0.0.0
+      SERVICE_SECRET: ${INVENTORY_SECRET:?}
+      SQL_USER: bb_inventory
+      SQL_PASSWORD: ${INVENTORY_SQL_PASSWORD:?}
+      REDIS_URL: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+
+  catalog:
+    image: bytebay-local-commerce
+    pull_policy: never
+    command: ["src/catalog/server.js"]
+    environment:
+      <<: *database
+      SERVICE_BIND: 0.0.0.0
+      SERVICE_SECRET: ${CATALOG_SECRET:?}
+      SQL_USER: bb_catalog
+      SQL_PASSWORD: ${CATALOG_SQL_PASSWORD:?}
+
+  orders:
+    image: bytebay-local-commerce
+    pull_policy: never
+    command: ["src/orders/server.js"]
+    environment:
+      <<: *database
+      SERVICE_BIND: 0.0.0.0
+      SERVICE_SECRET: ${ORDERS_SECRET:?}
+      SQL_USER: bb_orders
+      SQL_PASSWORD: ${ORDERS_SQL_PASSWORD:?}

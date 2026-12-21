@@ -1,5 +1,7 @@
 package com.bytebay.api.dashboard;
 
+import org.springframework.context.annotation.Profile;
+
 import java.security.Principal;
 import java.util.Map;
 import java.util.UUID;
@@ -8,6 +10,7 @@ import jakarta.validation.constraints.*;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
+@Profile("!identity")
 @RestController
 @RequestMapping(value="/api/v1", produces=MediaType.APPLICATION_JSON_VALUE)
 class StorefrontController {

@@ -2,6 +2,7 @@ package com.bytebay.api.auth;
 
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -13,12 +14,14 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
     @Bean
+    @Profile("!gateway")
     PasswordEncoder passwords() {
         return new Argon2PasswordEncoder(16, 32, 1, 19456, 2);
     }
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, AuthService sessions, BrowserSessions browser) throws Exception {
+    @Profile("!identity")
+    SecurityFilterChain api(HttpSecurity http, Identity sessions, BrowserSessions browser) throws Exception {
         // Cookies are ignored without a custom request header (see BrowserSessions).
         // Keep CORS disabled. Cross-origin preflights must never be allowed.
         return http.csrf(csrf -> csrf.disable())
@@ -27,7 +30,7 @@ class SecurityConfig {
             .logout(l -> l.disable())
             .authorizeHttpRequests(r -> r
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/catalog", "/api/v1/catalog/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/ready", "/api/v1/catalog", "/api/v1/catalog/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                  "/api/v1/auth/browser").permitAll()
                 .requestMatchers("/api/v1/**").authenticated()

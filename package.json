@@ -10,6 +10,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "dev": "node pipeline/dev.mjs",
+    "dev:up": "node backend/services/commerce/db/local.js up",
+    "dev:stop": "node backend/services/commerce/db/local.js stop",
     "dev:web": "npm run dev -w web",
     "dev:admin": "npm run dev -w admin",
     "build": "npm run build -w admin -w web",

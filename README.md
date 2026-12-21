@@ -6,46 +6,32 @@ The [Spring Boot API](api/) supports registration, sign-in, protected reads and 
 
 ## Start locally
 
-Use Node.js 24 or a compatible newer version. From the repository root,
-install the admin, web and commerce workspaces with one command. This includes
-the SQL Server driver (`mssql`) and Redis client.
-
-```sh
-npm ci
-```
-
-For a fresh Windows installation, start Docker Desktop in Linux container
-mode and run the following command. It creates the development database,
-starts Redis and applies the migrations. No SQL account is required in advance.
+Start Docker Desktop in Linux container mode on an x86-64 computer. Use Node.js
+24 or a compatible newer version. Stop old Vite or API terminals with Ctrl+C.
+In PowerShell at the repository root, run
 
 ```powershell
-npm run db:setup
+npm ci
+npm run dev
 ```
 
-See the [local setup guide](docker/README.md) for prerequisites and startup.
+Review the SQL Server Developer license when prompted. Docker runs SQL Server,
+Redis and five application services. The launcher applies migrations and waits
+for the gateway to reach all four private services before starting both UIs.
+The first build downloads the images and Java dependencies.
 
-For an existing database, set the SQL installer environment in this terminal
-and run `npm run migrate`. This applies pending migrations through 011. On
-Windows the same commands work in PowerShell from the folder containing this
-README. If a dependency is missing after pulling changes, rerun the root
-`npm ci` before migrating.
+- [Storefront](http://127.0.0.1:5173/shop) and [sign-up](http://127.0.0.1:5173/register)
+- [Staff sign-in](http://127.0.0.1:5174/login) requires a [seller assignment](admin/README.md) for inventory access.
+- Press Ctrl+C to stop the UIs, then run `npm run dev:stop` to stop containers and preserve your data.
 
-Start the [commerce service and Spring Boot API](api/README.md), then run
-
-```sh
-npm run check
-npm run dev:web
-```
-
-Browse the [storefront](http://localhost:5173/shop), open [customer sign-in](http://localhost:5173/login) or [create an account](http://localhost:5173/register).
-Run `npm run dev:admin` in another terminal for [staff sign-in](http://localhost:5174/login).
-The [admin registration page](http://localhost:5174/register) also creates a regular
-account. A [seller assignment](admin/README.md) unlocks the staff dashboard.
-Each app remembers its theme and uses a separate browser session. Stop each development server with Ctrl+C.
+If Vite is already running and reports `ECONNREFUSED 127.0.0.1:8090`, run
+`npm run dev:up` in another terminal and refresh after the API is ready.
+See the [local setup guide](docker/README.md) for troubleshooting and the
+[service map](backend/README.md) for process and database boundaries.
 
 ## Checkout
 
-Use the [shop](http://localhost:5173/shop) to add available items, sign in and
+Use the [shop](http://127.0.0.1:5173/shop) to add available items, sign in and
 check out. Cash on delivery creates an order and reserves inventory. The QR
 preview displays demo text only. See [checkout configuration](api/README.md#checkout)
 for delivery fees and limits.
@@ -64,9 +50,9 @@ Database checks use their own temporary database. They do not require starting t
 | [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Inventory, purchasing, order fulfillment and COD reconciliation |
 | [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Search, filters, product details, wishlist, cart, COD checkout, tracking and cancellation |
 | [mobile](mobile/) | Flutter for Android and iOS | Source layout |
-| [api](api/) | Spring Boot and external contracts | Authentication, catalog, shopping lists, orders and seller inventory |
-| [backend](backend/) | Node.js commerce and optional Django reports | Stored procedures, stock ledger and Redis cache |
-| [docker](docker/) | Local containers and Nginx | Two frontends, SQL Server 2022 and Redis |
+| [api](api/) | Spring Boot | Gateway, identity and external contracts |
+| [backend](backend/) | Node.js services | Catalog, inventory, orders and SQL Server migrations |
+| [docker](docker/) | Local containers and Nginx | Five application services, SQL Server, Redis and optional static UIs |
 | [pipeline](pipeline/) | Tests and build checks | Dashboard, API, SQL Server and Redis checks |
 
 ## Next development steps

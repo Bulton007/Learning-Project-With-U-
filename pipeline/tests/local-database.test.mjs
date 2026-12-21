@@ -58,3 +58,15 @@ test('local Redis check waits for authentication before issuing PING and closes 
   await verifyRedis(server.address().port, 'example')
   assert.equal(checked, true)
 })
+
+test('SQL passwords are stable across restarts and distinct per service and installation', async () => {
+  const { servicePasswords } = await import('../../backend/services/commerce/db/local-profile.js')
+  const profile = { installer: 'test-install' }
+  const credentials = servicePasswords(profile)
+  assert.deepEqual(credentials, servicePasswords({ ...profile }))
+  assert.equal(new Set(Object.values(credentials)).size, 3)
+  for (const name of ['inventory', 'catalog', 'orders']) {
+    assert.match(credentials[name], /^Bb1![0-9a-f]{64}$/)
+    assert.notEqual(credentials[name], servicePasswords({ installer: 'other' })[name])
+  }
+})
