@@ -18,5 +18,12 @@ export SQL_PORT="${sql_address##*:}" REDIS_URL="redis://$redis_address"
   node db/migrate.js --create
   npm run migrate
   npm run test:integration
+  # The demo mutates the public catalog. Keep it in its own disposable
+  # database so exact catalog counts and browser fixtures remain untouched.
+  (
+    export SQL_DATABASE=ByteBayDemoTests
+    node db/migrate.js --create
+    npm run test:demo
+  )
   node --test tests/api.test.js
 )

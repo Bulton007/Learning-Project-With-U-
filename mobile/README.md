@@ -3,7 +3,10 @@
 The Flutter client uses the [Spring Boot contract](../api/README.md). Browse
 and search without signing in. Open a product to see stock, specs, wishlist
 and cart controls. The Orders tab shows shipment status, tracking and
-cancellation for eligible orders. Checkout accepts cash on delivery and
+cancellation for eligible orders. Expand **Order analytics** on the first page
+to see a status donut and monthly original order values for the most recent
+25 orders. Values include original delivery fees and do not subtract returns or
+cancellations. Checkout accepts cash on delivery and
 [direct Bakong KHQR](../docker/BAKONG.md) when configured. Select KHQR at
 review to generate the code. Use a second device or import a screenshot in
 a supported banking app. Return to the app for verification or reopen the

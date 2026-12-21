@@ -1,5 +1,6 @@
 import Payments from '../../../../shared/dashboard/Payments'
 import Delivery from '../orders/Delivery'
+import OrderAnalytics from './OrderAnalytics'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight, Heart, Laptop, Package, Truck } from 'lucide-react'
 import { Details, Pages, ReadState, Refresh, useRead } from '../../../../shared/dashboard/reads'
@@ -79,6 +80,10 @@ export default function Dashboard() {
   const [view, setView] = useState('All')
   const [selected, setSelected] = useState(null)
   const orders = useRead('orders?' + new URLSearchParams({ view, offset: page * 25, limit: 25 }))
+  // The chart remains on the latest all-orders sample while the table is paged
+  // or filtered. Reuse the table's initial response when its query matches.
+  const alternate = view !== 'All' || page !== 0
+  const overview = useRead(alternate ? 'orders?view=All&offset=0&limit=25' : null)
   const latest = orders.rows?.[0]
   const order = orders.rows?.find(item => item.order_id === selected)
   return (
@@ -105,6 +110,7 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+      <OrderAnalytics read={alternate ? overview : orders}/>
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
         <section className="min-w-0 rounded-3xl border border-line bg-panel p-5 sm:p-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

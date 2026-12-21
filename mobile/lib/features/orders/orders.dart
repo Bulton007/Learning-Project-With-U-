@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../payments/payments.dart';
+import '../dashboard/order_analytics.dart';
 import '../../app/store.dart';
 import '../../app/ui.dart';
 import '../../core/network/api.dart';
@@ -38,6 +39,7 @@ class _OrdersState extends State<Orders> {
               if (mounted) setState(() => revision++);
             },
           ),
+          if (offset == 0 && rows.isNotEmpty) OrderAnalytics(rows),
           if (rows.isEmpty) const Text('No orders to show.'),
           for (final row in rows)
             Card(

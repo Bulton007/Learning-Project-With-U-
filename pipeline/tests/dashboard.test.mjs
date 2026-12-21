@@ -38,3 +38,36 @@ test('tracking reflects partial shipments and stops on cancellation', () => {
 })
 
 test('KHR shows whole riel', () => assert.equal(money('2308000'), '2,308,000 KHR'))
+
+test('charts use warehouse totals, not paginated stock rows; health segments are disjoint', async () => {
+  const { stockOverview, percent } = await import('../../shared/dashboard/analytics.js')
+  const rows = [
+    { warehouse_id: 'a', name: 'Phnom Penh', code: 'PP', positions: 12, low_stock: 2, out_of_stock: 1, available: '30', incoming: '42' },
+    { warehouse_id: 'b', name: 'Siem Reap', code: 'SR', positions: '4', low_stock: 1, out_of_stock: 0, available: '8', incoming: '0' },
+  ]
+  const all = stockOverview(rows)
+  assert.equal(all.positions, 16n)
+  assert.deepEqual(all.health.map(i => i.value), [12n, 3n, 1n])
+  assert.equal(percent(all.health[0].value, all.positions), 75)
+  assert.deepEqual(all.warehouses.map(w => w.values), [[30n, 42n], [8n, 0n]])
+  assert.deepEqual(stockOverview(rows, 'b').health.map(i => i.value), [3n, 1n, 0n])
+  assert.deepEqual(stockOverview([], '').health.map(i => i.value), [0n, 0n, 0n])
+  assert.equal(percent(0n, 0n), 0)
+})
+
+test('order charts use original KHR amounts, UTC month and exclusive statuses for 25 recent orders', async () => {
+  const { orderOverview } = await import('../../shared/dashboard/analytics.js')
+  const sample = [
+    { status: 'Partially delivered', created_at: '2026-12-01T00:01:00Z', total_khr: '9007199254740993' },
+    { status: 'Partially returned', created_at: '2026-11-30T23:59:00Z', total_khr: '200000' },
+    { status: 'Cancelled', created_at: '2026-11-12T00:00:00Z', total_khr: '300000' },
+    { status: 'Delivered', created_at: '2026-11-03T00:00:00Z', total_khr: '1000000' },
+  ]
+  const chart = orderOverview(sample)
+  assert.deepEqual(chart.statuses.map(i => i.value), [1n, 1n, 1n, 1n])
+  assert.deepEqual(chart.months.map(i => i.values[0]), [1500000n, 9007199254740993n])
+  assert.equal(chart.value, 9007199256240993n)
+  assert.equal(orderOverview(Array(30).fill(sample[0])).orderCount, 25)
+  assert.equal(orderOverview([]).value, 0n)
+  assert.equal(orderOverview([{ status: 'Unexpected', total_khr: '0', created_at: 'bad' }]).statuses.at(-1).value, 1n)
+})

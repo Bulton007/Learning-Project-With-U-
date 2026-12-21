@@ -60,7 +60,11 @@ saved products. Filters apply to the entire order history before pagination
 not contact a courier. An order with a partially returned shipment can still
 appear under Active while another line is open.
 
-Order totals show original line prices and delivery fees. Saved products show
+The dashboard includes a status donut and monthly order-value graph, based
+on the latest 25 orders (or all orders when fewer exist). They remain independent
+of the order-history filter and pagination. Values are original order totals,
+including original delivery fees, before returns and cancellations—not net
+spending. Order totals show original line prices and delivery fees. Saved products show
 current prices and availability. New accounts start empty. The saved-build
 preview was removed until builds have persistent storage.
 
@@ -71,3 +75,5 @@ browser suite tests the image components against controlled API responses.
 To run the image browser check alone, start the built web preview and run
 node pipeline/product-images-browser.mjs from the repository root. Set
 CHROME_BIN for a local Chrome installation, or install Playwright Chromium.
+With both built previews running on ports 4173 (web) and 4174 (admin),
+run `node pipeline/dashboard-charts-browser.mjs` for controlled chart checks.
