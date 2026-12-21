@@ -1,0 +1,235 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:material_ui/material_ui.dart';
+
+import 'app/store.dart';
+import 'app/ui.dart';
+import 'core/network/api.dart';
+import 'features/account/login.dart';
+import 'features/catalog/catalog.dart';
+import 'features/cart/shopping.dart';
+import 'features/orders/orders.dart';
+
+void main() {
+  final origin = gateway(
+    const String.fromEnvironment('API_ORIGIN'),
+    debug: kDebugMode,
+    android: Platform.isAndroid,
+  );
+  runApp(ByteBay(Store(Gateway(origin))));
+}
+
+ThemeData theme(Brightness mode) {
+  final colors = ColorScheme.fromSeed(
+    seedColor: const Color(0xff804adb),
+    brightness: mode,
+  );
+  return ThemeData(
+    colorScheme: colors,
+    scaffoldBackgroundColor: mode == Brightness.dark
+        ? const Color(0xff100f19)
+        : const Color(0xfff8f7ff),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      border: OutlineInputBorder(
+        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(18),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(60, 48),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+  );
+}
+
+class ByteBay extends StatefulWidget {
+  final Store store;
+  const ByteBay(this.store, {super.key});
+  @override
+  State<ByteBay> createState() => _ByteBayState();
+}
+
+class _ByteBayState extends State<ByteBay> {
+  ThemeMode mode = ThemeMode.system;
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'ByteBay',
+    debugShowCheckedModeBanner: false,
+    theme: theme(Brightness.light),
+    darkTheme: theme(Brightness.dark),
+    themeMode: mode,
+    home: Home(
+      widget.store,
+      (dark) => setState(() => mode = dark ? ThemeMode.light : ThemeMode.dark),
+    ),
+  );
+}
+
+class Home extends StatefulWidget {
+  final Store store;
+  final ValueChanged<bool> toggle;
+  const Home(this.store, this.toggle, {super.key});
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> with WidgetsBindingObserver {
+  int selected = 0;
+  Store get store => widget.store;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted && store.signedIn)
+      perform(context, store.refresh);
+  }
+
+  void account() {
+    if (!store.signedIn) {
+      panel(context, Login(store));
+      return;
+    }
+    panel(
+      context,
+      Builder(
+        builder: (ctx) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading(ctx, 'Account'),
+            Text(store.profile?['displayName'] ?? ''),
+            Text(store.profile?['email'] ?? ''),
+            space,
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                setState(() => selected = 0);
+                try {
+                  await store.logout();
+                } on ApiError {
+                  if (mounted)
+                    notice(
+                      context,
+                      'Signed out on this device. Server sign-out was not confirmed.',
+                    );
+                }
+              },
+              child: const Text('Sign out'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final index = store.signedIn ? selected : 0;
+      return Scaffold(
+        appBar: AppBar(
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.bolt_rounded,
+                color: Theme.of(context).colorScheme.primary,
+                size: 30,
+              ),
+              const Text(
+                'ByteBay',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.2,
+                ),
+              ),
+            ],
+          ),
+          centerTitle: false,
+          actions: [
+            IconButton(
+              onPressed: () => widget.toggle(dark),
+              tooltip: 'Change theme',
+              icon: Icon(
+                dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              ),
+            ),
+            IconButton(
+              onPressed: account,
+              tooltip: store.signedIn ? 'Account' : 'Sign in',
+              icon: const Icon(Icons.person_outline_rounded),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: IndexedStack(
+                index: index,
+                children: [
+                  Catalog(store),
+                  if (store.signedIn) ...[
+                    Shopping(store, bag: false),
+                    Shopping(store, bag: true),
+                    if (index == 3) Orders(store) else const SizedBox.shrink(),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: (i) async {
+            if (i != 0 && !store.signedIn) {
+              await panel(context, Login(store));
+              if (!mounted || !store.signedIn) return;
+            }
+            if (!mounted) return;
+            setState(() => selected = i);
+            if (i == 1 || i == 2) await perform(context, store.refresh);
+          },
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              label: 'Shop',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.favorite_outline),
+              label: 'Saved',
+            ),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: store.count > 0,
+                label: Text('${store.count}'),
+                child: const Icon(Icons.shopping_bag_outlined),
+              ),
+              label: 'Cart',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              label: 'Orders',
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
