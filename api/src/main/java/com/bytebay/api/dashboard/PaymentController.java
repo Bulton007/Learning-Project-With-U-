@@ -17,16 +17,17 @@ class PaymentController {
         this.commerce = commerce;
     }
 
-    record History(String actorId, UUID sellerId, int offset, String state, String search) {}
+    record History(String actorId, UUID sellerId, int offset, String state, String search, int limit) {}
     record Check(String actorId, UUID sellerId, UUID orderId) {}
 
     @GetMapping({"/payments", "/sellers/{sellerId}/payments"})
     String history(Principal actor, @PathVariable(required=false) UUID sellerId,
                    @RequestParam(defaultValue="0") @Min(0) int offset,
                    @RequestParam(defaultValue="all") @Pattern(regexp="all|pending|paid|voided|failed|refunded|review") String state,
-                   @RequestParam(defaultValue="") @Size(max=100) String search) {
+                   @RequestParam(defaultValue="") @Size(max=100) String search,
+                   @RequestParam(defaultValue="20") @Min(1) @Max(100) int limit) {
         return commerce.exchange("/internal/payments",
-            new History(actor.getName(), sellerId, offset, state, search.strip()));
+            new History(actor.getName(), sellerId, offset, state, search.strip(), limit));
     }
 
     // No client-provided payment result, amount, account or provider identifier.

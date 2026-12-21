@@ -112,6 +112,10 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 240000 }, asy
   assert.deepEqual(await call('/orders?view=Active', 200, token), [])
   assert.equal((await call('/orders?view=Returns', 200, token)).length, 1)
   await call('/orders?view=Invalid', 400, token)
+  await call('/orders?limit=101', 400, token)
+  await call('/orders?offset=-1', 400, token)
+  assert.equal((await call('/orders?limit=1&view=Returns', 200, token))[0].filtered_count, 1)
+  assert.deepEqual(await call('/orders?limit=1&offset=1&view=Returns', 200, token), [])
   await query(`INSERT commerce.saved_items (account_id,sku_id)
     SELECT a.id,s.id FROM commerce.accounts a CROSS JOIN commerce.skus s
     WHERE a.email='buyer@example.test' AND s.code='NB-14'`)

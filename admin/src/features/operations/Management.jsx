@@ -67,7 +67,7 @@ function Purchase({ row, open }) {
 
 export function Activity({ base, positionId }) {
   const [page, setPage] = useState(0)
-  const read = useRead(base + 'history?offset=' + page * 25 + (positionId ? '&positionId=' + positionId : ''))
+  const read = useRead(base + 'history?limit=25&offset=' + page * 25 + (positionId ? '&positionId=' + positionId : ''))
   return <>
     {!positionId && <div className="op-heading"><h2>Activity history</h2><Refresh time={read.time}/></div>}
     <ReadState read={read} noun="history"/>
@@ -88,11 +88,11 @@ export function Activity({ base, positionId }) {
 function SupplyList({ tab, base, open }) {
   const [page, setPage] = useState(0)
   const suppliers = tab === 'Suppliers'
-  const read = useRead(base + (suppliers ? 'suppliers' : 'purchase-orders?offset=' + page * 25))
+  const read = useRead(base + (suppliers ? 'suppliers' : 'purchase-orders') + '?' + new URLSearchParams({ offset: page * 25, limit: 25 }))
   return <>
     <div className="op-heading"><h2>{tab}</h2><Refresh time={read.time}/></div>
     <ReadState read={read} noun={tab.toLowerCase()}/>
-    {read.rows?.length === 0 && <p className="op-hint">No {tab.toLowerCase()} yet.</p>}
+    {read.rows?.length === 0 && <p className="op-hint">{page ? "No more results." : "No " + tab.toLowerCase() + " yet."}</p>}
     {read.rows?.map(row => suppliers
       ? <article key={row.id} className="op-row">
           <div><h3 className="font-bold">{row.name}</h3><p className="op-hint">{row.contact}</p></div>
@@ -102,7 +102,7 @@ function SupplyList({ tab, base, open }) {
           </div>
         </article>
       : <Purchase key={row.purchase_line_id} row={row} open={open}/>)}
-    {!suppliers && <Pages page={page} next={read.rows?.[0]?.total > (page + 1) * 25} change={setPage}/>}
+    <Pages page={page} next={read.rows?.[0]?.total > (page + 1) * 25} change={setPage}/>
   </>
 }
 

@@ -54,7 +54,7 @@ export function ReadState({ read, noun }) {
     <LoaderCircle className="account-spin" size={17}/>Loading {noun}…
   </p>
   if (read.error) return <div className="read-state" role="alert">
-    {read.error}<button className="dash-action" onClick={read.retry}>Try again</button>
+    {read.error}<button type="button" className="dash-action" onClick={read.retry}>Try again</button>
   </div>
   return null
 }
@@ -75,11 +75,11 @@ export function Pages({ page, next, change }) {
   if (!page && !next) return null
   return (
     <nav aria-label="Results pages" className="mt-5 flex items-center justify-between gap-1 text-sm">
-      <button className="dash-action" onClick={() => change(page - 1)} disabled={!page}>
+      <button type="button" className="dash-action" onClick={() => change(page - 1)} disabled={!page}>
         <ChevronLeft size={16}/>Previous
       </button>
       <span>Page {page + 1}</span>
-      <button className="dash-action" onClick={() => change(page + 1)} disabled={!next}>
+      <button type="button" className="dash-action" onClick={() => change(page + 1)} disabled={!next}>
         Next<ChevronRight size={16}/>
       </button>
     </nav>

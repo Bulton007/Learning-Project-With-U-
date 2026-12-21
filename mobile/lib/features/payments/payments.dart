@@ -186,6 +186,7 @@ class Payments extends StatefulWidget {
 }
 
 class _PaymentsState extends State<Payments> {
+  static const pageSize = 20;
   int offset = 0, revision = 0;
   String state = 'all';
   @override
@@ -224,7 +225,7 @@ class _PaymentsState extends State<Payments> {
       ),
       Query(
         widget.store,
-        'payments?state=$state&offset=$offset',
+        'payments?state=$state&offset=$offset&limit=$pageSize',
         (rows) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -263,13 +264,13 @@ class _PaymentsState extends State<Payments> {
               ),
             if (offset > 0)
               TextButton(
-                onPressed: () => setState(() => offset -= 20),
+                onPressed: () => setState(() => offset -= pageSize),
                 child: const Text('Previous'),
               ),
             if (rows.isNotEmpty &&
-                offset + 20 < units(rows.first['filtered_count']))
+                offset + pageSize < units(rows.first['filtered_count']))
               TextButton(
-                onPressed: () => setState(() => offset += 20),
+                onPressed: () => setState(() => offset += pageSize),
                 child: const Text('Next'),
               ),
           ],

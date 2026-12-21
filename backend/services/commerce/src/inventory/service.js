@@ -5,11 +5,15 @@ import { readInventory } from './cache.js'
 export function inventoryStore(pool, cache = null) {
   const { actor, scoped } = requests(pool)
   return {
-    async administration(actorId, sellerId, { resource, targetId, offset = 0 }) {
+    async administration(actorId, sellerId, { resource, targetId, offset = 0, limit = 25, search = '', activeOnly = false }) {
+      if (typeof activeOnly !== 'boolean') throw new TypeError('Invalid activeOnly filter')
       const { recordset } = await scoped(actorId, sellerId)
         .input('resource', sql.VarChar(32), string(resource, 32))
         .input('target_id', sql.UniqueIdentifier, targetId == null ? null : uuid(targetId))
         .input('offset', sql.Int, integer(offset, 0))
+        .input('limit', sql.Int, integer(limit, 1, 100))
+        .input('search', sql.NVarChar(100), string(search, 100).trim())
+        .input('active_only', sql.Bit, activeOnly)
         .execute('commerce.ReadAdministration')
       return recordset.map(row => {
         if (resource === 'product') return { ...row, specs: JSON.parse(row.specs) }
@@ -69,8 +73,11 @@ export function inventoryStore(pool, cache = null) {
       const result = await scoped(actorId, sellerId).execute('commerce.GetStockSummary')
       return result.recordset
     },
-    async incoming(actorId, sellerId, through = null) {
+    async incoming(actorId, sellerId, through = null, { positionId, offset = 0, limit = 25 } = {}) {
       const result = await scoped(actorId, sellerId).input('through', sql.Date, through)
+        .input('position_id', sql.UniqueIdentifier, positionId == null ? null : uuid(positionId))
+        .input('offset', sql.Int, integer(offset, 0))
+        .input('limit', sql.Int, integer(limit, 1, 100))
         .execute('commerce.GetIncoming')
       return result.recordset
     },

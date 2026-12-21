@@ -3,12 +3,13 @@ import { integer, requests, string, uuid } from '../parameters.js'
 
 export function payments(pool, bank) {
   const { actor } = requests(pool)
-  async function history({ actorId, sellerId, state, search, offset }) {
+  async function history({ actorId, sellerId, state, search, offset = 0, limit = 20 }) {
     const { recordset } = await actor(actorId)
       .input('seller_id', sql.UniqueIdentifier, sellerId == null ? null : uuid(sellerId))
       .input('state', sql.VarChar(16), string(state, 16))
       .input('search', sql.NVarChar(100), string(search, 100))
       .input('offset', sql.Int, integer(offset, 0))
+      .input('limit', sql.Int, integer(limit, 1, 100))
       .execute('commerce.PaymentHistory')
     return recordset
   }

@@ -4,6 +4,6 @@ export const inventoryRoutes = store => ({
   '/internal/stock-summary': ({ actorId, sellerId }) => store.summary(actorId, sellerId),
   '/internal/inventory': ({ actorId, sellerId, warehouse, status, search, limit, offset }) =>
     store.inventory(actorId, sellerId, { warehouse, status, search, limit, offset }),
-  '/internal/incoming': ({ actorId, sellerId, through }) =>
-    store.incoming(actorId, sellerId, through == null ? null : new Date(through)),
+  '/internal/incoming': ({ actorId, sellerId, through, positionId, offset, limit }) =>
+    store.incoming(actorId, sellerId, through == null ? null : new Date(through), { positionId, offset, limit }),
 })

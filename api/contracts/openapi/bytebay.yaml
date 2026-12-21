@@ -177,7 +177,7 @@ paths:
       operationId: myOrders
       responses:
         '200':
-          description: Up to 25 of the signed-in customer’s orders
+          description: A page of the signed-in customer’s orders
           content:
             application/json:
               schema:
@@ -241,6 +241,7 @@ paths:
           type: integer
           default: 0
           minimum: 0
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
       - in: query
         name: view
         schema:
@@ -250,9 +251,12 @@ paths:
   /saved-items:
     get:
       operationId: mySavedItems
+      parameters:
+      - { name: offset, in: query, schema: { type: integer, format: int32, minimum: 0, default: 0 } }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 8 } }
       responses:
         '200':
-          description: Up to eight recent saved products with current seller prices and availability
+          description: A page of recent saved products with current seller prices and availability
           content:
             application/json:
               schema:
@@ -260,6 +264,9 @@ paths:
                 items:
                   type: object
                   properties:
+                    total:
+                      type: integer
+                      description: Number of matching records before pagination.
                     sku_id:
                       type: string
                       format: uuid
@@ -278,6 +285,8 @@ paths:
                       type: boolean
                     in_stock:
                       type: boolean
+        '400':
+          description: Invalid pagination
         '401':
           description: Missing or invalid session
         '503':
@@ -442,7 +451,7 @@ paths:
       operationId: incomingStock
       responses:
         '200':
-          description: Outstanding purchase lines through the optional inclusive date
+          description: A page of outstanding purchase lines through the optional inclusive date, optionally filtered by stock position
           content:
             application/json:
               schema:
@@ -450,6 +459,9 @@ paths:
                 items:
                   type: object
                   properties:
+                    total:
+                      type: integer
+                      description: Number of matching records before pagination.
                     reference:
                       type: string
                     warehouse_id:
@@ -487,6 +499,9 @@ paths:
         schema:
           type: string
           format: uuid
+      - { name: offset, in: query, schema: { type: integer, format: int32, minimum: 0, default: 0 } }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      - { name: positionId, in: query, schema: { type: string, format: uuid } }
       - in: query
         name: through
         required: false
@@ -646,9 +661,13 @@ paths:
       operationId: listSuppliers
       parameters:
       - $ref: '#/components/parameters/sellerId'
+      - { name: offset, in: query, schema: { type: integer, format: int32, minimum: 0, default: 0 } }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+      - { name: activeOnly, in: query, schema: { type: boolean, default: false } }
       responses:
         '200':
-          description: Matching records
+          description: A page of matching suppliers
           content:
             application/json:
               schema:
@@ -730,6 +749,7 @@ paths:
       operationId: listPurchaseLines
       parameters:
       - $ref: '#/components/parameters/sellerId'
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
       - in: query
         name: offset
         schema:
@@ -739,7 +759,7 @@ paths:
           default: 0
       responses:
         '200':
-          description: Matching records
+          description: A page of matching records
           content:
             application/json:
               schema:
@@ -852,6 +872,7 @@ paths:
       operationId: getActivity
       parameters:
       - $ref: '#/components/parameters/sellerId'
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
       - in: query
         name: offset
         schema:
@@ -866,7 +887,7 @@ paths:
           format: uuid
       responses:
         '200':
-          description: Matching records
+          description: A page of matching records
           content:
             application/json:
               schema:
@@ -998,6 +1019,7 @@ paths:
       operationId: listCustomerPayments
       parameters:
       - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
       - { name: state, in: query, schema: { type: string, enum: [all, pending, review, paid, failed, refunded, voided], default: all } }
       - { name: search, in: query, schema: { type: string, maxLength: 100 } }
       responses:
@@ -1033,6 +1055,7 @@ paths:
       parameters:
       - { $ref: '#/components/parameters/sellerId' }
       - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
       - { name: state, in: query, schema: { type: string, enum: [all, pending, review, paid, failed, refunded, voided], default: all } }
       - { name: search, in: query, schema: { type: string, maxLength: 100 } }
       responses:
@@ -1135,9 +1158,10 @@ paths:
       - { name: stage, in: query, schema: { type: string, default: All, enum: [All, New, Accepted, Packed, Shipped, Delivered, Collected, Returned, Refunded, Cancelled, Awaiting payment, Delivered (QR)] } }
       - { name: search, in: query, schema: { type: string, maxLength: 100 } }
       - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
       responses:
         '200':
-          description: One page of seller shipments
+          description: One page of seller shipments with filtered_count on each row
           content:
             application/json:
               schema: { type: array, items: { type: object, additionalProperties: true } }
@@ -1676,7 +1700,11 @@ components:
       - name
       - contact
       - active
+      - total
       properties:
+        total:
+          type: integer
+          description: Number of matching suppliers before pagination.
         id:
           type: string
           format: uuid

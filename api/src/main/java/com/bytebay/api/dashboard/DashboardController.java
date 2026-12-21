@@ -21,22 +21,24 @@ class DashboardController {
         this.commerce = commerce;
     }
 
-    record Orders(String actorId, int offset, String view) {}
-    record SavedItems(String actorId) {}
+    record Orders(String actorId, int offset, String view, int limit) {}
+    record SavedItems(String actorId, int offset, int limit) {}
     record StockSummary(String actorId, UUID sellerId) {}
     record Inventory(String actorId, UUID sellerId, UUID warehouse, String status,
                      String search, int offset, int limit) {}
-    record Incoming(String actorId, UUID sellerId, LocalDate through) {}
+    record Incoming(String actorId, UUID sellerId, LocalDate through, UUID positionId, int offset, int limit) {}
 
     @GetMapping("/orders")
     String orders(Principal actor, @RequestParam(defaultValue = "0") @Min(0) int offset,
-                  @RequestParam(defaultValue = "All") @Size(max = 16) String view) {
-        return commerce.exchange("/internal/orders", new Orders(actor.getName(), offset, view));
+                  @RequestParam(defaultValue = "All") @Size(max = 16) String view,
+                  @RequestParam(defaultValue = "25") @Min(1) @Max(100) int limit) {
+        return commerce.exchange("/internal/orders", new Orders(actor.getName(), offset, view, limit));
     }
 
     @GetMapping("/saved-items")
-    String savedItems(Principal actor) {
-        return commerce.exchange("/internal/saved-items", new SavedItems(actor.getName()));
+    String savedItems(Principal actor, @RequestParam(defaultValue = "0") @Min(0) int offset,
+                      @RequestParam(defaultValue = "8") @Min(1) @Max(100) int limit) {
+        return commerce.exchange("/internal/saved-items", new SavedItems(actor.getName(), offset, limit));
     }
 
     @GetMapping("/sellers/{sellerId}/stock-summary")
@@ -57,7 +59,10 @@ class DashboardController {
 
     @GetMapping("/sellers/{sellerId}/incoming")
     String incoming(Principal actor, @PathVariable UUID sellerId,
-                    @RequestParam(required = false) LocalDate through) {
-        return commerce.exchange("/internal/incoming", new Incoming(actor.getName(), sellerId, through));
+                    @RequestParam(required = false) LocalDate through,
+                    @RequestParam(required = false) UUID positionId,
+                    @RequestParam(defaultValue = "0") @Min(0) int offset,
+                    @RequestParam(defaultValue = "25") @Min(1) @Max(100) int limit) {
+        return commerce.exchange("/internal/incoming", new Incoming(actor.getName(), sellerId, through, positionId, offset, limit));
     }
 }
