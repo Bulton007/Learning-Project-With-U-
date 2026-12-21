@@ -1,6 +1,6 @@
 import { useCheckout } from '../checkout/Checkout'
 import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react'
-import { ArrowDownRight, Heart, Search, ShoppingBag, SlidersHorizontal, UserRound, X } from 'lucide-react'
+import { Heart, Search, ShoppingBag, SlidersHorizontal, UserRound, X } from 'lucide-react'
 import { Details, Pages, ReadState, Session, useRead } from '../../../../shared/dashboard/reads'
 import { categories, ProductCard, ProductDetail } from './Product'
 import { defaults, catalogPath, pageSize } from './filters'
@@ -8,6 +8,7 @@ import { Filters, SearchPanel } from './Discovery'
 import ShoppingList from '../cart/ShoppingList'
 import { useShopping } from '../cart/useShopping'
 import './store.css'
+import ShopHero from './ShopHero'
 
 const Studio = lazy(() => import('../builds/Studio'))
 
@@ -113,15 +114,8 @@ function Shop({ brand, theme, dashboard, signIn, initial, refresh, accountError 
           search={category=>update({...defaults,category})}/>
       </Suspense>}
       <div hidden={!!studio}>
-      <section className="shop-hero">
-        <div className="hero-art"/>
-        <h1>Build your<br/><em>perfect setup.</em></h1>
-        <div className="studio-launch">
-          <button className="shop-cta" onClick={() => update(defaults)}>Explore products <ArrowDownRight size={17}/></button>
-          <button className="shop-cta" onClick={() => design('pc')}>3D PC builder</button>
-          <button className="shop-cta" onClick={() => design('room')}>Setup designer</button>
-        </div>
-      </section>
+      <ShopHero explore={() => update(defaults)} design={design}/>
+
       <section ref={results} className="shop-results" aria-label="Catalog">
         <div className="category-row">
           {Object.entries(categories).map(([key, [name, Icon]]) =>

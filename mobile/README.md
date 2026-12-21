@@ -5,6 +5,10 @@ and search without signing in. Open a product to see stock, specs, wishlist
 and cart controls. The Orders tab shows shipment status, tracking and
 cancellation for eligible orders. Checkout accepts cash on delivery.
 
+Product images prioritize seller-provided HTTPS URLs. Missing or broken images
+use the same labeled [Commons reference previews and offline fallbacks](../shared/catalog/README.md)
+as the web shop. The original Orbit 75 color previews are bundled on-device.
+
 ## 3D Studio
 
 Open **3D Studio** on the shop banner or use the cube icon in the top bar.

@@ -4,6 +4,7 @@ import '../../app/store.dart';
 import '../../app/ui.dart';
 import '../../core/network/api.dart';
 import '../account/login.dart';
+import 'keyboard_hero.dart';
 
 const categories = {
   '': 'All',
@@ -106,48 +107,7 @@ class _CatalogState extends State<Catalog> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
                 children: [
                   if (offset == 0 && category == '' && search == '')
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(26),
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xff211b44),
-                            Color(0xff5837ab),
-                            Color(0xff857eea),
-                          ],
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Build your\nperfect setup.',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                height: 1.06,
-                                letterSpacing: -1,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.white.withValues(
-                                alpha: .18,
-                              ),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                            ),
-                            onPressed: widget.openStudio,
-                            child: const Text('3D Studio'),
-                          ),
-                        ],
-                      ),
-                    ),
+                    KeyboardHero(widget.openStudio),
                   space,
                   Text(
                     search.isEmpty
