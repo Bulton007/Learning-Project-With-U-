@@ -47,8 +47,21 @@ export function createBridge(routes, secret) {
 export async function startService(name, store, routes, { port, cacheEnabled = false }) {
   const db = await openDatabase()
   const cache = cacheEnabled ? openCache(() => console.warn('Redis unavailable, using SQL Server')) : null
+  const runtime = store(db, cache)
+  let timer
+  if (runtime.reconcile) {
+    let running = false
+    timer = setInterval(async () => {
+      if (running) return
+      running = true
+      try { await runtime.reconcile() }
+      catch { console.warn('Payment reconciliation delayed') }
+      finally { running = false }
+    }, 15000)
+    timer.unref()
+  }
   const server = createBridge({
-    ...routes(store(db, cache)),
+    ...routes(runtime),
     '/internal/ready': async () => {
       await db.request().query('SELECT 1 AS ready')
       return { service: name }
@@ -57,6 +70,7 @@ export async function startService(name, store, routes, { port, cacheEnabled = f
   server.listen(Number(process.env.SERVICE_PORT ?? port), process.env.SERVICE_BIND ?? '127.0.0.1',
     () => console.log(name + ' listening on port ' + server.address().port))
   const stop = () => server.close(async () => {
+    clearInterval(timer)
     if (cache?.isOpen) cache.destroy()
     await db.close()
   })

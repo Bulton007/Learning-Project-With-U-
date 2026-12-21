@@ -28,7 +28,7 @@ class CheckoutController {
                     @NotBlank @Pattern(regexp="[+]?[0-9]{8,15}") String phone,
                     @NotBlank @Size(max=350) String address,
                     @NotBlank @Size(max=100) String city,
-                    @NotNull @Pattern(regexp="cash_on_delivery") String method) {}
+                    @NotNull @Pattern(regexp="cash_on_delivery|khqr") String method) {}
     record Checkout(String actorId, int fee, Delivery delivery) {}
     record Order(String actorId, UUID orderId, boolean cancel) {}
 

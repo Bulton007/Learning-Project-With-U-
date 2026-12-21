@@ -27,5 +27,8 @@
   "devDependencies": {
     "@fontsource-variable/manrope": "^5.2.8",
     "playwright-core": "^1.56.1"
+  },
+  "overrides": {
+    "axios": "^1.13.5"
   }
 }
