@@ -18,19 +18,19 @@ under `/api/v1`. Registration, login and catalog reads are public. Personal list
 
 ## Collection pagination
 
-Catalog, inventory, saved items, customer/seller orders, suppliers, incoming
+Catalog, inventory, saved items, customer/seller orders, payment history, suppliers, incoming
 stock, purchase lines, and activity history accept zero-based `offset` and
 `limit`. The limit is 1–100 (catalog 1–48). Defaults are 12 for catalog,
-50 for inventory, 8 for saved items, 20 for seller orders and 25 for other
-paged collections. Filters apply before pagination. For example,
+50 for inventory, 8 for saved items, 20 for seller orders and payment history,
+and 25 for other paged collections. Filters apply before pagination. For example,
 `GET /api/v1/orders?view=Active&offset=25&limit=25` requests the second
 page of active orders. Invalid offsets or limits return HTTP 400.
 
 A successful response is still a JSON array; empty or out-of-range pages
 return `[]`. Each nonempty row includes the matching count before pagination
 as `total` (catalog, saved items, suppliers, incoming stock, purchase lines
-and history) or `filtered_count` (orders). Inventory uses one extra record to
-detect the next page. Suppliers also support `search` (name substring) and
+and history) or `filtered_count` (orders and payments). Inventory uses one extra
+record to detect the next page. Suppliers also support `search` (name substring) and
 `activeOnly=true`. Cart/wishlist state, catalog filter options, warehouse
 summaries, identity memberships and order details intentionally remain complete
 so counts, checkout and permission checks are not based on partial lists.
@@ -91,8 +91,20 @@ and at most 100 warehouse allocations. The supported total is 1 through
 9,007,199,254,740,991 KHR. Delivery details belong in the authenticated JSON
 body. Keep them out of URLs and request logs.
 
-Seller operations record offline cash activity. Provider settlement remains separate.
-The KHQR demo sends no request to a bank and cannot mark a payment paid.
+When the quote contains `khqr` set to `sit` or `production`, the shopper can
+submit `method` as `khqr`. Changing the method on a placed quote returns 409.
+Use [direct Bakong setup](../docker/BAKONG.md) for credentials and reconciliation.
+
+| Route | Result |
+| --- | --- |
+| GET `/payments` | Customer transactions, 20 per page by default. Filter using state, search, offset and limit. |
+| POST `/payments/{orderId}/verify` | Create or reopen the owner's QR, then check the stored transaction with Bakong. |
+| GET `/sellers/{sellerId}/payments` | Manager-only seller shares and references; accepts state, search, offset and limit. |
+| POST `/sellers/{sellerId}/payments/{orderId}/verify` | Recheck a seller order without exposing a customer QR. |
+
+Verification accepts no client payment data. Pending QR orders are locked
+against fulfillment and direct cancellation. A verified QR delivery skips
+cash collection. Cash return and refund commands are for COD orders only.
 
 ## Admin operations
 
@@ -165,7 +177,7 @@ authenticated service connections before deploying outside local development.
 Use Java 21, Maven 3.9, Node.js 24 and Bash. Run commands from the repository
 root. Follow [local database setup](../docker/README.md) through migration.
 For an existing installation, run `npm ci` at the repository root, then `npm run migrate`
-with the installer credentials to apply migrations through 013.
+with the installer credentials to apply migrations through 014.
 
 Using a SQL Server administrator connection, create two SQL logins named
 `bb_auth` and `bb_commerce` with different generated passwords. For example,

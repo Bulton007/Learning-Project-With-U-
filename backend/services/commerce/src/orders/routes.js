@@ -1,4 +1,6 @@
 export const ordersRoutes = store => ({
+  '/internal/payments': input => store.history(input),
+  '/internal/payment-check': input => store.verify(input),
   '/internal/orders': ({ actorId, offset, view, limit }) => store.orders(actorId, offset, view, limit),
   '/internal/checkout': input => store.checkout(input.actorId, input),
   '/internal/delivery': input => store.delivery(input.actorId, input),

@@ -1,3 +1,4 @@
+import Payments from '../../../../shared/dashboard/Payments'
 import Orders from '../orders/Orders'
 import { Activity, Editor, Management, Navigation } from '../operations/Management'
 import { useContext, useState } from 'react'
@@ -85,7 +86,8 @@ function Inventory({ seller, chooseSeller, sellers }) {
   const base = 'sellers/' + encodeURIComponent(seller.id) + '/'
   const { check } = useContext(Session)
   const [section, setSection] = useState('Stock')
-  const tab = section === 'Orders' ? (seller.canFulfill ? section : 'Stock')
+  const tab = section === 'Payments' ? (seller.canManage ? section : 'Stock')
+    : section === 'Orders' ? (seller.canFulfill ? section : 'Stock')
     : seller.canStock ? section : 'Stock'
   const [editor, setEditor] = useState(null)
   const [notice, setNotice] = useState('')
@@ -140,7 +142,7 @@ function Inventory({ seller, chooseSeller, sellers }) {
       {notice && <p role="status" className="op-feedback">{notice}</p>}
       {editor && <Editor editor={editor} base={base} warehouse={warehouse} warehouses={summary.rows || []}
         close={() => setEditor(null)} done={done}/>}
-      {tab === 'Orders' ? <Orders base={base} seller={seller}/> : tab !== 'Stock' ? <Management tab={tab} base={base} open={open}/> : <>
+      {tab === 'Payments' ? <Payments key={base} base={base}/> : tab === 'Orders' ? <Orders base={base} seller={seller}/> : tab !== 'Stock' ? <Management tab={tab} base={base} open={open}/> : <>
       <ReadState read={summary} noun="warehouse totals"/>
       {values && <>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">

@@ -1,3 +1,4 @@
+import { payments } from './payments.js'
 import { sellerOrders } from './seller-orders.js'
 import { checkout } from './checkout.js'
 import { randomBytes } from 'node:crypto'
@@ -76,4 +77,5 @@ export async function storefront(call, query, token, ids) {
   assert.deepEqual(await remove(cart + '?previous=2'), [])
   await checkout(call, query, token, second, laptop)
   await sellerOrders(call, query, token, second)
+  await payments(call, query, token, second)
 }

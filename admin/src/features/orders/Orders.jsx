@@ -35,6 +35,7 @@ function Ticket({ order }) {
       <strong className="text-brand">{order.stage}</strong>
       <span>{date.format(new Date(order.created_at))}</span>
     </div>
+    {order.method === 'khqr' && <p>Bakong KHQR · {order.payment_status}</p>}
     {order.recipient && <div className="flex items-start gap-3 rounded-2xl bg-surface p-4">
       <MapPin size={18} className="shrink-0 text-brand"/>
       <div><b>{order.recipient}</b> · {order.phone}<p>{order.address}, {order.city}</p></div>

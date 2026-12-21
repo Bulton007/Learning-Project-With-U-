@@ -1,9 +1,12 @@
+import { bakong } from '../payments/bakong.js'
+import { payments } from '../payments/service.js'
 import sql from 'mssql'
 import { requests, uuid, integer, string } from '../parameters.js'
 
-export function ordersStore(pool) {
+export function ordersStore(pool, bank = bakong()) {
   const { actor, scoped } = requests(pool)
   return {
+    ...payments(pool, bank),
     async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, offset = 0, limit = 20 }) {
       const { recordset } = await scoped(actorId, sellerId)
         .input('order_id', sql.UniqueIdentifier, orderId == null ? null : uuid(orderId))
@@ -31,7 +34,12 @@ export function ordersStore(pool) {
     async checkout(actorId, { fee, delivery }) {
       const request = actor(actorId).input('fee', sql.Int, integer(fee, 0))
       if (delivery != null) {
-        if (delivery.method !== 'cash_on_delivery') throw new TypeError('Unsupported payment')
+        if (delivery.method !== 'cash_on_delivery' && !(bank && delivery.method === 'khqr')) {
+          throw new TypeError('Unsupported payment')
+        }
+        request.input('method', sql.VarChar(24), delivery.method)
+          .input('provider', sql.VarChar(16), bank?.mode ?? null)
+          .input('merchant', sql.VarChar(64), bank?.account ?? null)
         request.input('quote_id', sql.UniqueIdentifier, uuid(delivery.quoteId))
           .input('recipient', sql.NVarChar(100), string(delivery.recipient, 100).trim())
           .input('phone', sql.VarChar(16), string(delivery.phone, 16))
@@ -43,7 +51,7 @@ export function ordersStore(pool) {
       const [row] = recordsets.at(-1)
       if (delivery) return row
       const { items_json, ...quote } = row
-      return { ...quote, items: JSON.parse(items_json) }
+      return { ...quote, khqr: bank && Number(quote.total_khr) >= 100 && Number(quote.total_khr) <= 9999999999999 ? bank.mode : null, items: JSON.parse(items_json) }
     },
     async delivery(actorId, { orderId, cancel }) {
       const request = actor(actorId).input('order_id', sql.UniqueIdentifier, uuid(orderId))

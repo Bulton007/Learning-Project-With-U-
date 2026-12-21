@@ -29,7 +29,7 @@ export async function checkout(call, query, token, second, laptop) {
   assert.equal(await available(), 3)
   const input = { quoteId: review.quote_id, recipient: 'Customer', phone: '+85512345678',
     address: 'House 24, Street 20', city: 'Phnom Penh', method: 'cash_on_delivery' }
-  await place({ ...input, method: 'khqr' }, 400)
+  await place({ ...input, method: 'unsupported' }, 400)
   await place({ ...input, totalKhr: 1 }, 400)
   await place({ ...input, address: '  ' }, 400)
   await place(input, 409, second)

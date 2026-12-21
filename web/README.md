@@ -29,17 +29,18 @@ or has too few available units, its entire line is excluded from the subtotal
 until the customer reduces the quantity or removes it. Resolve every flagged
 line before entering checkout.
 
-## Cash on delivery
+## Payment options
 
 Review the address, item prices, fee per seller and total before placing the
 order. The 15-minute quote does not hold stock. Starting a new review replaces
 the previous quote. If a price or quantity changes, review the cart again.
 
-The KHQR preview encodes a plain text demo and amount only. It cannot collect
-money. Cash on delivery is the only active method. After a connection failure,
-use **Retry same order** or check the dashboard. Placing an order reserves
-stock and creates a pending payment. Open an order in the dashboard to view
-delivery details and cancel the entire order before dispatch.
+Configured [Bakong KHQR](../docker/BAKONG.md) checkouts show a dynamic code
+and a verification screen. Save the code to import it into a banking app.
+The demo preview when unconfigured cannot collect money. After a connection
+failure retry the same order or open Transaction history on the dashboard.
+Cash orders can be cancelled before dispatch. QR reservations follow the
+bank verification and expiry rules.
 
 ## Dashboard
 

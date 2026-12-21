@@ -157,6 +157,7 @@ async function services(profile) {
     SQL_USER: 'bb_commerce', SQL_PASSWORD: profile.commerce,
     REDIS_URL: 'redis://127.0.0.1:' + redisPort, REDIS_PASSWORD: profile.redis,
   })
+  for (const key of Object.keys(env)) if (key.startsWith('BAKONG_')) delete env[key]
   start('java', ['-jar', jar], {
     AUTH_SQL_USER: 'bb_auth', AUTH_SQL_PASSWORD: profile.auth, API_BIND: '127.0.0.1',
     API_PORT: '8090', BROWSER_COOKIE_SECURE: 'false',

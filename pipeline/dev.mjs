@@ -6,6 +6,9 @@ import { createServer } from 'vite'
 const setup = spawnSync(process.execPath, ['backend/services/commerce/db/local.js', 'up'], { stdio: 'inherit' })
 if (setup.status !== 0) process.exit(setup.status ?? 1)
 
+for (const key of Object.keys(process.env)) {
+  if (key.startsWith('BAKONG_')) delete process.env[key]
+}
 const servers = []
 try {
   for (const [app, port] of [['web', 5173], ['admin', 5174]]) {

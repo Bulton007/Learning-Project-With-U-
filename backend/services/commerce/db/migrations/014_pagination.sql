@@ -170,7 +170,7 @@ BEGIN
   END;
   IF @order_id IS NOT NULL
   BEGIN
-    SELECT s.order_id,s.reference,s.created_at,s.stage,s.units,s.tracking,s.fee AS fee_khr,
+    SELECT s.order_id,s.reference,s.created_at,s.method,s.payment_status,s.stage,s.units,s.tracking,s.fee AS fee_khr,
       s.merchandise AS merchandise_khr,s.total AS total_khr,
       d.recipient,d.phone,d.address,d.city,
       (SELECT l.description,l.quantity,l.unit_price_khr,k.code AS sku,w.name AS warehouse
@@ -185,11 +185,43 @@ BEGIN
     WHERE s.order_id=@order_id AND s.seller_id=@seller_id;
     RETURN;
   END;
-  SELECT s.order_id,s.reference,s.created_at,s.stage,s.units,s.total AS total_khr,s.tracking,
+  SELECT s.order_id,s.reference,s.created_at,s.method,s.payment_status,s.stage,s.units,s.total AS total_khr,s.tracking,
     COUNT(*) OVER() AS filtered_count
   FROM commerce.seller_orders s
   WHERE s.seller_id=@seller_id AND (@stage='All' OR s.stage=@stage)
     AND (@search='' OR CHARINDEX(@search,s.reference)>0 OR CHARINDEX(@search,s.tracking)>0)
   ORDER BY s.created_at DESC,s.order_id OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;
+END;
+GO
+
+ALTER PROCEDURE commerce.PaymentHistory
+  @actor_id uniqueidentifier, @seller_id uniqueidentifier=NULL, @offset int=0,
+  @state varchar(16)='all', @search nvarchar(100)=N'', @limit int=20
+AS
+BEGIN
+  SET NOCOUNT ON;
+  IF NOT EXISTS (SELECT 1 FROM commerce.accounts a WHERE a.id=@actor_id AND a.disabled_at IS NULL)
+    OR (@seller_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM commerce.seller_roles
+      WHERE account_id=@actor_id AND seller_id=@seller_id AND role_name='manager'))
+    THROW 51003, 'Payment access denied.', 1;
+  IF @offset IS NULL OR @offset < 0 OR @limit IS NULL OR @limit NOT BETWEEN 1 AND 100
+    THROW 51001, 'Invalid pagination.', 1;
+
+  ;WITH ledger AS (
+    SELECT o.id AS order_id,o.reference,p.created_at,p.method,
+      CASE WHEN @seller_id IS NOT NULL AND f.refunded IS NOT NULL THEN 'refunded'
+           WHEN @seller_id IS NOT NULL AND f.collected IS NOT NULL THEN 'paid'
+           ELSE p.status END AS status,
+      CONVERT(varchar(20),COALESCE(f.total,p.amount_khr)) AS amount_khr,
+      q.transaction_id,q.bank_hash,q.expires_at,q.verified_at,q.provider,q.reviewed
+    FROM commerce.orders o JOIN commerce.payments p ON p.order_id=o.id AND p.reference=o.reference
+    LEFT JOIN commerce.qr_sessions q ON q.order_id=o.id
+    LEFT JOIN commerce.seller_orders f ON f.order_id=o.id AND f.seller_id=@seller_id
+    WHERE (@seller_id IS NULL AND o.customer_id=@actor_id) OR f.seller_id IS NOT NULL
+  )
+  SELECT *,COUNT(*) OVER() AS filtered_count FROM ledger
+    WHERE (@state='all' OR status=@state OR (@state='review' AND reviewed=1))
+      AND (@search='' OR CHARINDEX(@search,reference)>0 OR CHARINDEX(@search,transaction_id)>0)
+    ORDER BY created_at DESC,order_id OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY;
 END;
 GO

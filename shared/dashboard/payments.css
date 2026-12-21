@@ -1,0 +1,15 @@
+.bb-pay {
+  display: grid; justify-items: center; gap: 10px; text-align: center;
+  padding: 18px 12px; border: 1px solid var(--line); border-radius: 22px;
+  background: linear-gradient(145deg,var(--tint),var(--surface) 70%);
+  overflow-wrap: anywhere; font-size: 14px; min-width: 0; width: 100%;
+}
+.bb-code {
+  width: min(100%, 260px); padding: 6px; background: white; border-radius: 16px;
+  box-shadow: 0 8px 30px #1b0d4226;
+}
+.bb-code img { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+@media (prefers-reduced-motion: no-preference) {
+  .bb-code { animation: show-code .32s ease-out; }
+  @keyframes show-code { from { opacity: 0; transform: translateY(6px); } }
+}

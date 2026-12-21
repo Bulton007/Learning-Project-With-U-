@@ -26,7 +26,7 @@ class SellerOrderController {
 
     @GetMapping("/orders")
     String orders(Principal actor, @PathVariable UUID sellerId,
-                  @RequestParam(defaultValue="All") @Pattern(regexp="All|New|Accepted|Packed|Shipped|Delivered|Collected|Returned|Refunded|Cancelled") String stage,
+                  @RequestParam(defaultValue="All") @Pattern(regexp="All|New|Accepted|Packed|Shipped|Delivered|Collected|Returned|Refunded|Cancelled|Awaiting payment|Delivered [(]QR[)]") String stage,
                   @RequestParam(defaultValue="") @Size(max=100) String search,
                   @RequestParam(defaultValue="0") @Min(0) int offset,
                   @RequestParam(defaultValue="20") @Min(1) @Max(100) int limit) {

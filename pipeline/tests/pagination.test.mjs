@@ -24,12 +24,13 @@ function serviceRoutes() {
       }
     },
   }
-  const routes = { ...catalogRoutes(catalogStore(pool)), ...inventoryRoutes(inventoryStore(pool)), ...ordersRoutes(ordersStore(pool)) }
+  const routes = { ...catalogRoutes(catalogStore(pool)), ...inventoryRoutes(inventoryStore(pool)), ...ordersRoutes(ordersStore(pool, null)) }
   return { routes, calls }
 }
 
 const pages = [
   ['/internal/saved-items', 'GetSavedItems', {}, 8],
+  ['/internal/payments', 'PaymentHistory', { state: 'all', search: '' }, 20],
   ['/internal/orders', 'GetCustomerOrders', { view: 'Returns' }, 25],
   ['/internal/seller-orders', 'ReadSellerOrders', { stage: 'New', search: '', summary: false }, 20],
   ['/internal/administration', 'ReadAdministration', { resource: 'suppliers', search: 'depot', activeOnly: true }, 25],
