@@ -164,7 +164,8 @@ class _ProductImageState extends State<ProductImage> {
   @override
   void didUpdateWidget(ProductImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (kind != imageKind(widget.item) ||
+    if (oldWidget.item['offlinePreview'] != widget.item['offlinePreview'] ||
+        kind != imageKind(widget.item) ||
         seller != httpsImage(widget.item['image_url']) ||
         fallbackFile(oldWidget.item) != fallbackFile(widget.item)) {
       reset();
@@ -174,12 +175,14 @@ class _ProductImageState extends State<ProductImage> {
   void reset() {
     version++;
     kind = imageKind(widget.item);
-    seller = httpsImage(widget.item['image_url']);
+    seller = widget.item['offlinePreview'] == true
+        ? null
+        : httpsImage(widget.item['image_url']);
     final file = fallbackFile(widget.item);
     local = file == null ? null : 'assets/catalog/$file';
     remote = null;
     failed.clear();
-    if (seller == null) resolve();
+    if (seller == null && widget.item['offlinePreview'] != true) resolve();
   }
 
   Future<void> resolve() async {

@@ -271,7 +271,11 @@ class Product extends StatelessWidget {
               for (final entry in (item['specs'] as Map? ?? {}).entries)
                 Text('${entry.key} · ${entry.value}'),
               space,
-              if (!store.signedIn)
+              if (store.preview)
+                const Text(
+                  'Sample price and stock. Open Store setup to connect before shopping.',
+                )
+              else if (!store.signedIn)
                 FilledButton(
                   onPressed: () => panel(context, Login(store)),
                   child: const Text('Sign in to shop'),

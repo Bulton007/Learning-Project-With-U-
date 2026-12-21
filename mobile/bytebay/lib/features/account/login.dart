@@ -57,6 +57,13 @@ class _LoginState extends State<Login> {
       children: [
         heading(context, register ? 'Create account' : 'Sign in', busy: busy),
         space,
+        if (widget.store.api case Gateway client) ...[
+          Text(
+            'Store · ${client.base.origin}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          space,
+        ],
         if (register) ...[
           TextField(
             key: const ValueKey('name'),

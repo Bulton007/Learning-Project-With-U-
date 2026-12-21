@@ -53,4 +53,4 @@ The source pages document the images and their provenance.
 The files in `media/` are extracted from the user-supplied
 `ByteBay_Studio.html` (Orbit images rendered from its canvas). The room preview is rendered from
 ByteBay’s existing procedural Setup designer. Flutter bundles
-identical files in `mobile/assets/catalog/`; the parity test checks them.
+identical files in `mobile/bytebay/assets/catalog/`; the parity test checks them.

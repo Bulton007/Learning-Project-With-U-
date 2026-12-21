@@ -68,12 +68,12 @@ test('coalesce identical lookups, retain successes and cool down on failure', as
 })
 
 test('Flutter and web use the same curated Commons files and bundled keyboard art', () => {
-  const dart = readFileSync(new URL('../../mobile/lib/core/network/product_images.dart', import.meta.url), 'utf8')
+  const dart = readFileSync(new URL('../../mobile/bytebay/lib/core/network/product_images.dart', import.meta.url), 'utf8')
   for (const [kind, file] of Object.entries(mediaFiles)) assert.ok(dart.includes("'" + kind + "': '" + file + "'"))
   for (const file of ['orbit-lilac.webp', 'orbit-carbon.webp', 'orbit-peach.webp', 'gpu.webp', 'ram.webp', 'mouse.webp', 'lap.webp', 'tower.webp', 'headset.webp', 'room.webp']) {
     assert.deepEqual(
       readFileSync(new URL('../../shared/catalog/media/' + file, import.meta.url)),
-      readFileSync(new URL('../../mobile/assets/catalog/' + file, import.meta.url)),
+      readFileSync(new URL('../../mobile/bytebay/assets/catalog/' + file, import.meta.url)),
     )
   }
 })

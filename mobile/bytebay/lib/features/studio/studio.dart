@@ -562,7 +562,9 @@ class _StudioState extends State<Studio> with TickerProviderStateMixin {
                   context,
                   Offers(widget.store, layout.plan(room).toList()),
                 ),
-                child: const Text('Check store'),
+                child: Text(
+                  widget.store.preview ? 'Check samples' : 'Check store',
+                ),
               ),
             ],
           ),
@@ -632,10 +634,16 @@ class Offers extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      heading(context, 'Store availability'),
-      const Text(
-        'Current in-stock matches by name and category. Check specifications before ordering.',
+      heading(
+        context,
+        store.preview ? 'Sample products' : 'Store availability',
       ),
+      if (store.preview)
+        const Text('These examples are saved on your device.')
+      else
+        const Text(
+          'Current in-stock matches by name and category. Check specifications before ordering.',
+        ),
       for (final item in plan) ...[
         const Divider(),
         Text(
