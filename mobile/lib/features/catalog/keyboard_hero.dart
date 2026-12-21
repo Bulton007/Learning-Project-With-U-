@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'keyboard_painter.dart';
+
 const keyboardStyles = [
   ('Lilac frost', Color(0xffbca5ff), 'orbit-lilac.webp'),
   ('Carbon lime', Color(0xff383e4e), 'orbit-carbon.webp'),
@@ -19,7 +21,7 @@ class _KeyboardHeroState extends State<KeyboardHero> {
 
   @override
   Widget build(BuildContext context) {
-    final (name, color, file) = keyboardStyles[selected];
+    final (name, color, _) = keyboardStyles[selected];
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 13),
       decoration: BoxDecoration(
@@ -62,19 +64,7 @@ class _KeyboardHeroState extends State<KeyboardHero> {
               ),
             ],
           ),
-          // The original Studio render has transparency, so it sits directly
-          // on the theme's glow without a rectangular photo background.
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 190),
-              child: Image.asset(
-                'assets/catalog/$file',
-                key: ValueKey(file),
-                semanticLabel: 'Orbit 75 keyboard concept in $name',
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
+          OrbitKeyboard(theme: selected),
           Wrap(
             spacing: 4,
             runSpacing: 4,

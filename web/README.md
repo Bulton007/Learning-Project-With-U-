@@ -6,7 +6,15 @@ from the root. Open the [shop](http://127.0.0.1:5173/). The same storefront is a
 stock and add an HTTPS image URL. Missing or broken images use a labeled
 [reference thumbnail](../shared/catalog/README.md) from Wikimedia Commons or
 bundled artwork; other products show an explicitly labeled category preview. The shop banner
-restores the original Orbit 75 artwork with three selectable previews.
+restores the original layered Orbit 75 renderer with three color themes.
+Drag or use the arrow keys to rotate; select **Lift keys** to expose the
+switches, **Assemble** to put the keycaps back, and **Reset** to restore the
+original angle. Idle motion can be paused and respects reduced-motion preferences.
+A static poster is available if a canvas cannot be created.
+
+A fresh database has no listings to display. Run the optional
+`npm run db:seed-demo` in another terminal once the local database is ready,
+then refresh. See the [demo store setup](../docker/README.md#optional-demo-store).
 The web keeps a fallback visible while external images load, and attempts a
 known Commons file redirect if its metadata lookup fails.
 The page checks for changes on focus and every minute while visible.

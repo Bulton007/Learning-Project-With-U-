@@ -11,7 +11,10 @@ payment in **Orders → Transaction history**.
 
 Product images prioritize seller-provided HTTPS URLs. Missing or broken images
 use the same labeled [Commons reference previews and offline fallbacks](../shared/catalog/README.md)
-as the web shop. The original Orbit 75 color previews are bundled on-device.
+as the web shop. The Orbit 75 keyboard is rendered on-device: drag to rotate, lift or assemble
+the keycaps, reset the angle, and choose among three color themes. The animation
+respects the device's reduced-motion setting. For local test inventory, run
+the [optional demo seed](../docker/README.md#optional-demo-store) on the development machine.
 
 ## 3D Studio
 

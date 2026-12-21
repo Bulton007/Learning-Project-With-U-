@@ -19,6 +19,7 @@
     "test": "node --test pipeline/tests/*.test.mjs",
     "check": "npm test && npm run build",
     "migrate": "npm run migrate --workspace @bytebay/commerce --",
+    "db:seed-demo": "node backend/services/commerce/db/seed-demo.js",
     "db:setup": "node backend/services/commerce/db/local.js setup",
     "db:stop": "node backend/services/commerce/db/local.js stop",
     "dev:services": "node backend/services/commerce/db/local.js services",

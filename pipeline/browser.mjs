@@ -1,6 +1,6 @@
 import { processOrder } from './seller-orders.mjs'
 import { guestShop } from './storefront.mjs'
-import { productImages } from './product-images-browser.mjs'
+import { productImages, demoInventory } from './product-images-browser.mjs'
 import { manageInventory } from './operations.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -50,6 +50,7 @@ export async function browserAccounts(t, query) {
 
   const web = await open('web', 4173)
   await productImages(browser)
+  await demoInventory(browser)
   const shop = await context.newPage()
   await guestShop(shop)
   await registerAndSignIn(web, 'web-test@example.test')
