@@ -40,6 +40,9 @@ export async function payments(call, query, staff, buyer) {
   const step = (action, status = 200, note = '') =>
     call(base + '/orders/' + order + '/actions', status, staff, { action, note }, randomUUID())
   await step('accept', 409)
+  const [awaiting] = await call(base + '/orders/' + order, 200, staff)
+  await call(base + '/orders/' + order + '/window', 409, staff,
+    { day: awaiting.first_day, slot: 'morning', version: 0 })
   const qr = await call(path, 200, buyer, { status: 'paid', amount: 1 })
   assert.equal(qr.status, 'pending')
   assert.match(qr.image, /^iVBOR/)

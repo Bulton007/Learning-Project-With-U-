@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../payments/payments.dart';
 import 'dashboard.dart';
+import 'delivery_window.dart';
 import '../dashboard/order_analytics.dart';
 import '../../app/store.dart';
 import '../../app/ui.dart';
@@ -106,6 +107,16 @@ class OrderDetails extends StatefulWidget {
 }
 
 class _OrderDetailsState extends State<OrderDetails> {
+  int deliveryRevision = 0;
+  void reloadDelivery() {
+    if (mounted)
+      setState(() {
+        deliveryRevision++;
+        confirm = false;
+        error = '';
+      });
+  }
+
   bool busy = false, confirm = false;
   String error = '';
   String get path => "orders/${Uri.encodeComponent(widget.order['order_id'])}";
@@ -145,44 +156,62 @@ class _OrderDetailsState extends State<OrderDetails> {
         for (final line in widget.order['items'] ?? [])
           Text("${line['quantity']} × ${line['description']}"),
         amount('Total', widget.order['total_khr']),
-        Query(widget.store, '$path/delivery', (rows) {
-          if (rows.isEmpty) return const SizedBox.shrink();
-          final d = rows.first;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Divider(),
-              Text(
-                "${d['recipient']} · ${d['phone']}\n${d['address']}, ${d['city']}",
-              ),
-              space,
-              if (d['method'] == 'khqr')
-                BakongPayment(widget.store, widget.order['order_id'])
-              else
-                Text("Cash on delivery · ${d['payment_status']}"),
-              for (final s in d['shipments'] ?? [])
-                Text("${s['seller']} · ${s['stage']} ${s['tracking'] ?? ''}"),
-              if (error.isNotEmpty)
-                Text(error)
-              else if (busy)
-                loading
-              else if (d['can_cancel'] == true) ...[
-                if (confirm)
-                  const Text(
-                    'Cancel the whole order and release the reserved items?',
-                  ),
-                OutlinedButton(
-                  onPressed: confirm
-                      ? cancel
-                      : () => setState(() => confirm = true),
-                  child: Text(
-                    confirm ? 'Confirm cancellation' : 'Cancel order',
-                  ),
+        Query(
+          widget.store,
+          '$path/delivery',
+          (rows) {
+            if (rows.isEmpty) return const SizedBox.shrink();
+            final d = rows.first;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Divider(),
+                Text(
+                  "${d['recipient']} · ${d['phone']}\n${d['address']}, ${d['city']}",
                 ),
+                space,
+                if (d['method'] == 'khqr')
+                  BakongPayment(
+                    widget.store,
+                    widget.order['order_id'],
+                    onSettled: d['payment_status'] == 'pending'
+                        ? reloadDelivery
+                        : null,
+                  )
+                else
+                  Text("Cash on delivery · ${d['payment_status']}"),
+                for (final s in d['shipments'] ?? [])
+                  ShipmentCard(
+                    widget.store,
+                    path,
+                    s,
+                    reloadDelivery,
+                    busy: busy,
+                  ),
+                if (error.isNotEmpty)
+                  Text(error)
+                else if (busy)
+                  loading
+                else if (d['can_cancel'] == true) ...[
+                  if (confirm)
+                    const Text(
+                      'Cancel the whole order and release the reserved items?',
+                    ),
+                  OutlinedButton(
+                    onPressed: confirm
+                        ? cancel
+                        : () => setState(() => confirm = true),
+                    child: Text(
+                      confirm ? 'Confirm cancellation' : 'Cancel order',
+                    ),
+                  ),
+                ],
               ],
-            ],
-          );
-        }, private: true),
+            );
+          },
+          private: true,
+          key: ValueKey(deliveryRevision),
+        ),
       ],
     ),
   );
@@ -199,6 +228,7 @@ class _NotificationsState extends State<_Notifications> {
   bool unread = false, saving = false;
   int offset = 0, revision = 0;
   static const labels = {
+    'scheduled': 'Delivery time confirmed',
     'placed': 'Order placed',
     'paid': 'Payment received',
     'review': 'Payment needs review',

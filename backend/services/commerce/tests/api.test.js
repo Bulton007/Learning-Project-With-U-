@@ -20,6 +20,11 @@ async function call(path, status, token, data, key, method) {
     body: data ? JSON.stringify(data) : undefined,
     signal: AbortSignal.timeout(10000),
   })
+  if (Array.isArray(status)) {
+    await response.body?.cancel()
+    assert.ok(status.includes(response.status), path + ' got HTTP ' + response.status)
+    return response.status
+  }
   assert.equal(response.status, status, path + ' got HTTP ' + response.status)
   if (status === 200) return response.json()
   await response.body?.cancel()

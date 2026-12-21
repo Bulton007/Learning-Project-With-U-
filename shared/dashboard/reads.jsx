@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, X } from 'lucide-react'
 import './style.css'
 
@@ -45,8 +45,9 @@ export function useRead(path, delay = 0) {
     }
   }, [path, profile, client, check, delay, retry, revision])
 
+  const reload = useCallback(() => { setResult(null); setRetry(n => n + 1) }, [])
   if (!path || result?.path !== path) return { pending: true }
-  return { ...result, retry: () => { setResult(null); setRetry(n => n + 1) } }
+  return { ...result, retry: reload }
 }
 
 export function ReadState({ read, noun }) {

@@ -1154,6 +1154,7 @@ paths:
     get:
       operationId: listSellerOrders
       parameters:
+      - { name: schedule, in: query, schema: { type: string, default: all, enum: [all, requests, unplanned, today, upcoming, overdue] } }
       - { $ref: '#/components/parameters/sellerId' }
       - { name: stage, in: query, schema: { type: string, default: All, enum: [All, New, Accepted, Packed, Shipped, Delivered, Collected, Returned, Refunded, Cancelled, Awaiting payment, Delivered (QR)] } }
       - { name: search, in: query, schema: { type: string, maxLength: 100 } }
@@ -1199,6 +1200,50 @@ paths:
         '400': { $ref: '#/components/responses/Error400' }
         '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /orders/{orderId}/shipments/{sellerId}/window:
+    post:
+      operationId: requestDeliveryWindow
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliveryWindow' }
+      responses:
+        '200':
+          description: One for applied or zero for an identical retry
+          content:
+            application/json:
+              schema: { type: object, required: [applied], properties: { applied: { type: integer, enum: [0, 1] } } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/orders/{orderId}/window:
+    post:
+      operationId: confirmDeliveryWindow
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliveryWindow' }
+      responses:
+        '200':
+          description: One for applied or zero for an identical retry
+          content:
+            application/json:
+              schema: { type: object, required: [applied], properties: { applied: { type: integer, enum: [0, 1] } } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
         '503': { $ref: '#/components/responses/Error503' }
   /sellers/{sellerId}/orders/{orderId}/actions:
     post:
@@ -1511,6 +1556,15 @@ components:
         total_khr: { $ref: '#/components/schemas/Riel' }
         method: { type: string, enum: [cash_on_delivery, khqr] }
         payment_status: { type: string }
+    DeliveryWindow:
+      type: object
+      additionalProperties: false
+      required: [day, slot, version]
+      description: Select one of the next 30 days in Cambodia. Use the current schedule_version from the shipment. On conflict reload the order.
+      properties:
+        day: { type: string, format: date }
+        slot: { type: string, enum: [morning, afternoon, evening] }
+        version: { type: integer, minimum: 0 }
     DeliveryRows:
       type: array
       maxItems: 1
@@ -1531,6 +1585,14 @@ components:
               type: object
               properties:
                 seller: { type: string }
+                seller_id: { type: string, format: uuid }
+                schedule_version: { type: integer }
+                first_day: { type: string, format: date }
+                last_day: { type: string, format: date }
+                requested_day: { type: string, format: date, nullable: true }
+                requested_slot: { type: string, nullable: true }
+                confirmed_day: { type: string, format: date, nullable: true }
+                confirmed_slot: { type: string, nullable: true }
                 stage: { type: string }
                 tracking: { type: string, nullable: true }
                 total_khr: { type: string }

@@ -3,7 +3,7 @@ import { AlertTriangle, Bell, CheckCheck, ChevronRight, Package, RefreshCw, Truc
 import { Details, Pages, ReadState, Session, useRead } from './reads'
 
 const names = {
-  placed: 'Order placed', paid: 'Payment received', failed: 'Payment failed',
+  scheduled: 'Delivery time confirmed', placed: 'Order placed', paid: 'Payment received', failed: 'Payment failed',
   review: 'Payment needs review', voided: 'Order cancelled', refunded: 'Payment refunded',
   accept: 'Order accepted', pack: 'Items packed', dispatch: 'Shipment on the way',
   deliver: 'Delivery confirmed', return: 'Return received',
@@ -12,7 +12,7 @@ const names = {
 
 function noticeIcon(kind) {
   if (['empty', 'late', 'review', 'failed'].includes(kind)) return AlertTriangle
-  if (['due', 'dispatch', 'deliver'].includes(kind)) return Truck
+  if (['due', 'scheduled', 'dispatch', 'deliver'].includes(kind)) return Truck
   if (['paid', 'refunded'].includes(kind)) return Wallet
   return Package
 }

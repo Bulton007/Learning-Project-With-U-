@@ -11,10 +11,11 @@ export function ordersStore(pool, bank = bakong()) {
     customerNotices: noticeReader(pool, false),
     customerInsights: insightReader(pool, false),
     ...payments(pool, bank),
-    async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, offset = 0, limit = 20 }) {
+    async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, schedule = 'all', offset = 0, limit = 20 }) {
       const { recordset } = await scoped(actorId, sellerId)
         .input('order_id', sql.UniqueIdentifier, orderId == null ? null : uuid(orderId))
         .input('summary', sql.Bit, summary)
+        .input('schedule', sql.VarChar(12), string(schedule, 12))
         .input('stage', sql.VarChar(16), string(stage, 16))
         .input('search', sql.NVarChar(100), string(search, 100))
         .input('offset', sql.Int, integer(offset, 0))
@@ -56,6 +57,20 @@ export function ordersStore(pool, bank = bakong()) {
       if (delivery) return row
       const { items_json, ...quote } = row
       return { ...quote, khqr: bank && Number(quote.total_khr) >= 100 && Number(quote.total_khr) <= 9999999999999 ? bank.mode : null, items: JSON.parse(items_json) }
+    },
+    async deliveryWindow({ actorId, sellerId, orderId, confirmed, window }) {
+      const { day, slot, version } = window
+      if (typeof confirmed !== 'boolean' || !['morning', 'afternoon', 'evening'].includes(slot) ||
+          typeof day !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day) ||
+          new Date(day).toISOString().slice(0, 10) !== day) throw new TypeError('Invalid delivery window')
+      const { recordset } = await scoped(actorId, sellerId)
+        .input('order_id', sql.UniqueIdentifier, uuid(orderId))
+        .input('confirmed', sql.Bit, confirmed)
+        .input('day', sql.Date, new Date(day))
+        .input('slot', sql.VarChar(12), slot)
+        .input('version', sql.Int, integer(version, 0))
+        .execute('commerce.SetDeliveryWindow')
+      return recordset[0]
     },
     async delivery(actorId, { orderId, cancel }) {
       const request = actor(actorId).input('order_id', sql.UniqueIdentifier, uuid(orderId))

@@ -38,9 +38,25 @@ Customers can reopen payments in Transaction history. Managers can verify
 seller payments in admin. See [checkout configuration](api/README.md#checkout)
 for delivery fees and limits.
 
+## Delivery windows
+
+Run the standard launcher to apply migration 016. After checkout, open an order
+from My dashboard on the web or Orders in Flutter. Select **Request delivery time**
+under a store. For Bakong orders the payment must be verified first.
+
+Each store can ship separately. Choose one of the next 30 days in Cambodia time
+and a morning (08:00–12:00), afternoon (12:00–17:00) or evening (17:00–20:00)
+window. A pending request leaves the previous confirmed time in place. These
+are scheduling preferences without courier capacity checks.
+
+In admin, managers and fulfillment staff can open **Orders → Time requested**
+to confirm a request or set another time. Customers receive an in-app update
+when a time is confirmed. Dispatch closes unanswered requests. Confirmed times
+stay visible with tracking. Schedule changes never alter stock or payment amounts.
+
 ## Dashboards and notifications
 
-Run the standard launcher after updating to apply migration 015. On the web,
+On the web,
 open My dashboard and choose Spending. In [Flutter](mobile/README.md), open Orders and select
 My dashboard or the bell. Pick a 7 or 30 day period and select any day for
 its total. Spending groups currently paid orders by order date in Cambodia
@@ -66,7 +82,7 @@ Database checks use their own temporary database. They do not require starting t
 | [shared](shared/) | React account and dashboard components | Sessions, protected reads and dialogs |
 | [admin](admin/) | React, JavaScript and Tailwind CSS for staff | Inventory, purchasing, order fulfillment and COD reconciliation |
 | [web](web/) | React, JavaScript and Tailwind CSS for shoppers | Search, filters, product details, wishlist, cart, COD checkout, tracking and cancellation |
-| [mobile](mobile/) | Flutter for Android and iOS | Source layout |
+| [mobile](mobile/) | Flutter for Android and iOS | Storefront, 3D Studio, checkout, orders and dashboards |
 | [api](api/) | Spring Boot | Gateway, identity and external contracts |
 | [backend](backend/) | Node.js services | Catalog, inventory, orders and SQL Server migrations |
 | [docker](docker/) | Local containers and Nginx | Five application services, SQL Server, Redis and optional static UIs |
@@ -74,10 +90,6 @@ Database checks use their own temporary database. They do not require starting t
 
 ## Next development steps
 
-1. Support split delivery schedules and item-level refunds.
+1. Support item-level returns and refunds across seller shipments.
 2. Add email verification, account recovery and multi-factor authentication for staff.
-3. Connect a verified payment provider and replace the non-payable QR preview.
-4. Build the Flutter flows against the same contracts. Add partner integrations only
-   after defining test credentials and failure handling.
-
-The original empty `helloword.java` files remain outside the application source trees.
+3. Add courier integrations and capacity limits for delivery windows.
