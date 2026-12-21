@@ -11,7 +11,8 @@ import '../../core/network/api.dart';
 class BakongPayment extends StatefulWidget {
   final Store store;
   final String orderId;
-  const BakongPayment(this.store, this.orderId, {super.key});
+  final VoidCallback? onSettled;
+  const BakongPayment(this.store, this.orderId, {this.onSettled, super.key});
   @override
   State<BakongPayment> createState() => _BakongPaymentState();
 }
@@ -70,7 +71,10 @@ class _BakongPaymentState extends State<BakongPayment>
       image = raw is String ? base64Decode(raw) : null;
       payment = result;
       failed = false;
-      if (result['status'] != 'pending') timer?.cancel();
+      if (result['status'] != 'pending') {
+        timer?.cancel();
+        widget.onSettled?.call();
+      }
     } on Exception {
       failed = true;
     } finally {

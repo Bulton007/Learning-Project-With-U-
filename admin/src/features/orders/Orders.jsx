@@ -1,3 +1,5 @@
+import DeliveryWindow, { WindowStatus } from '../../../../shared/dashboard/DeliveryWindow'
+import { canSchedule } from '../../../../shared/dashboard/deliveryWindows'
 import { useContext, useState } from 'react'
 import { Banknote, ChevronRight, Inbox, MapPin, PackageCheck, Search, Truck } from 'lucide-react'
 import { Details, Pages, ReadState, Refresh, Session, useRead } from '../../../../shared/dashboard/reads'
@@ -29,7 +31,7 @@ function Summary({ summary, choose }) {
   </>
 }
 
-function Ticket({ order }) {
+function Ticket({ order, schedule }) {
   return <div className="grid gap-4 text-sm">
     <div className="flex flex-wrap justify-between gap-2">
       <strong className="text-brand">{order.stage}</strong>
@@ -40,6 +42,10 @@ function Ticket({ order }) {
       <MapPin size={18} className="shrink-0 text-brand"/>
       <div><b>{order.recipient}</b> · {order.phone}<p>{order.address}, {order.city}</p></div>
     </div>}
+    <WindowStatus shipment={order}/>
+    {schedule && canSchedule(order) && <button type="button" className="dash-action justify-center" onClick={schedule}>
+      {order.requested_day ? 'Review time request' : order.confirmed_day ? 'Change delivery time' : 'Set delivery time'}
+    </button>}
     {order.tracking && <p>Tracking · <b>{order.tracking}</b></p>}
     {order.items.map((line, i) => <div key={i} className="border-b border-line pb-3">
       <div className="flex flex-wrap justify-between gap-2 font-bold">
@@ -69,6 +75,15 @@ function OrderDialog({ id, base, seller, done, close }) {
   const read = useRead(base + path)
   const order = read.rows?.[0]
   const step = flow[order?.stage]
+  const [editing, edit] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (editing && canSchedule(order)) return <Details title="Delivery schedule" close={close} busy={busy}>
+    <p className="text-sm font-bold">{order.reference} · {order.city}</p>
+    <WindowStatus shipment={order}/>
+    <DeliveryWindow key={order.schedule_version} shipment={order} path={base + path + '/window'}
+      busy={busy} setBusy={setBusy} back={() => edit(false)}
+      saved={() => done(order.reference, 'Delivery time confirmed')} reload={() => { edit(false); read.retry() }}/>
+  </Details>
   if (!order || !step || (step.manager && !seller.canManage)) {
     return <Details title={<span className="text-base sm:text-xl">{order?.reference || 'Order details'}</span>} close={close}>
       <ReadState read={read} noun="order"/>
@@ -80,7 +95,9 @@ function OrderDialog({ id, base, seller, done, close }) {
   return <WriteForm key={order.stage} base={base} path={path + '/actions'} title={<span className="text-base sm:text-xl">{order.reference}</span>}
       submit={step.label} close={close} done={() => done(order.reference, step.event)}
       build={input => actionData(order, input)}>
-    <Ticket order={order}/>
+    <Ticket order={order} schedule={() => edit(true)}/>
+    {step.action === 'dispatch' && order.requested_day &&
+      <p className="text-sm text-alert">Shipping now closes the unanswered delivery request.</p>}
     {step.action === 'return' && <p className="text-sm text-alert">
       Only confirm after receiving every item in this shipment. Returned stock goes on inspection hold.
     </p>}
@@ -99,13 +116,14 @@ function OrderDialog({ id, base, seller, done, close }) {
 
 export default function Orders({ base, seller }) {
   const { check } = useContext(Session)
+  const [schedule, setSchedule] = useState('all')
   const [stage, setStage] = useState('All')
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [selected, select] = useState(null)
   const [notice, report] = useState('')
   const summary = useRead(base + 'order-summary')
-  const orders = useRead(base + 'orders?' + new URLSearchParams({ stage, search: search.trim(), offset: page * 20, limit: 20 }), search ? 240 : 0)
+  const orders = useRead(base + 'orders?' + new URLSearchParams({ stage, schedule, search: search.trim(), offset: page * 20, limit: 20 }), search ? 240 : 0)
   function filter(value) { setStage(value); setPage(0) }
   function done(reference, message) {
     select(null)
@@ -116,7 +134,7 @@ export default function Orders({ base, seller }) {
     <div className="op-heading mb-4">
       <h2 className="text-2xl">Customer orders</h2><Refresh time={orders.time}/>
     </div>
-    <Summary summary={summary} choose={value => { setSearch(''); filter(value) }}/>
+    <Summary summary={summary} choose={value => { setSearch(''); setSchedule('all'); filter(value) }}/>
     <div className="mt-6 rounded-3xl border border-line bg-panel p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap gap-3">
         <label className="flex min-w-0 grow items-center gap-3 rounded-xl border border-line px-3">
@@ -125,6 +143,15 @@ export default function Orders({ base, seller }) {
             aria-label="Search orders" value={search} maxLength={100}
             onChange={e => { setSearch(e.target.value); setPage(0) }}/>
         </label>
+        <select className="dash-select" aria-label="Delivery schedule" value={schedule}
+          onChange={e => { setSchedule(e.target.value); setPage(0) }}>
+          <option value="all">All delivery times</option>
+          <option value="requests">Time requested</option>
+          <option value="unplanned">Unscheduled</option>
+          <option value="today">Due today</option>
+          <option value="upcoming">Upcoming deliveries</option>
+          <option value="overdue">Overdue deliveries</option>
+        </select>
         <select className="dash-select" aria-label="Order stage" value={stage} onChange={e => filter(e.target.value)}>
           {stages.map(name => <option key={name} value={name}>{name === 'All' ? 'All stages' : name}</option>)}
         </select>
@@ -136,6 +163,7 @@ export default function Orders({ base, seller }) {
         onClick={() => { report(''); select(row.order_id) }}>
         <span className="grow"><b>{row.reference}</b>
           <small className="mt-1 block text-muted">{date.format(new Date(row.created_at))} · {row.units} {Number(row.units) === 1 ? 'unit' : 'units'}{row.tracking && ' · ' + row.tracking}</small>
+          <WindowStatus shipment={row}/>
         </span>
         <span className="rounded-full bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand">{row.stage}</span>
         <b className="tabular-nums">{money(row.total_khr)}</b><ChevronRight size={17}/>
