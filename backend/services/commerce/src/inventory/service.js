@@ -1,3 +1,5 @@
+import { insightReader } from '../insights.js'
+import { noticeReader } from '../notifications.js'
 import sql from 'mssql'
 import { requests, uuid, integer, string } from '../parameters.js'
 import { readInventory } from './cache.js'
@@ -5,6 +7,8 @@ import { readInventory } from './cache.js'
 export function inventoryStore(pool, cache = null) {
   const { actor, scoped } = requests(pool)
   return {
+    stockNotices: noticeReader(pool, true),
+    stockInsights: insightReader(pool, true),
     async administration(actorId, sellerId, { resource, targetId, offset = 0, limit = 25, search = '', activeOnly = false }) {
       if (typeof activeOnly !== 'boolean') throw new TypeError('Invalid activeOnly filter')
       const { recordset } = await scoped(actorId, sellerId)

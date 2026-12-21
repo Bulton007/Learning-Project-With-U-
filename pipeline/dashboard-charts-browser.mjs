@@ -33,6 +33,14 @@ export async function dashboardCharts(browser, adminOrigin = 'http://127.0.0.1:4
       const path = url.pathname
       let json = []
       if (path.endsWith('/auth/me')) json = profile
+      else if (path.endsWith('/insights')) {
+        const days = Number(url.searchParams.get('days'))
+        json = Array.from({ length: days }, (_, i) => ({
+          day_key: '2026-11-' + String(i + 1).padStart(2,'0'),
+          paid_khr: '12000', paid: 1, pending: 0, closed: 0,
+          received: url.searchParams.get('warehouse') === 'b' ? '2' : '3', dispatched: '1',
+        }))
+      }
       else if (path.endsWith('/stock-summary')) json = summary
       else if (path.endsWith('/orders')) json = url.searchParams.get('view') === 'Active'
         ? orders.filter(order => order.status === 'Preparing') : orders
@@ -54,6 +62,9 @@ export async function dashboardCharts(browser, adminOrigin = 'http://127.0.0.1:4
     await health.getByText('5', { exact: true }).waitFor()
     assert.match(await supply.textContent(), /Siem Reap/)
     assert.doesNotMatch(await supply.textContent(), /Phnom Penh/)
+    await page.getByRole('button', { name: 'Movement history' }).click()
+    await page.getByText('14 received', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Stock overview' }).click()
     summary = []
     await page.getByRole('button', { name: 'Refresh dashboard' }).click()
     await health.getByText('No stock positions in this selection.').waitFor()
@@ -77,6 +88,12 @@ export async function dashboardCharts(browser, adminOrigin = 'http://127.0.0.1:4
     await capture?.(page, 'customer-dashboard-phone')
     await page.getByRole('button', { name: 'Light mode' }).click()
     assert.ok(await page.evaluate(() => !document.documentElement.classList.contains('dark')))
+    await page.getByRole('button', { name: 'Spending', exact: true }).click()
+    await page.getByText('84,000 KHR', { exact: true }).waitFor()
+    await page.getByRole('button', { name: '30 days' }).click()
+    await page.getByText('360,000 KHR', { exact: true }).waitFor()
+    assert.equal(await page.locator('.ins-plot button').count(), 30)
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
     assert.deepEqual(errors, [])
   } finally {
     await context.close()

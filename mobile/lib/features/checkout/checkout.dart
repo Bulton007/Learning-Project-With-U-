@@ -105,7 +105,21 @@ class _CheckoutState extends State<Checkout> {
             busy: busy,
           ),
           if (busy) ...[
-            loading,
+            const Padding(
+              padding: EdgeInsets.all(22),
+              child: Center(child: Icon(Icons.shopping_bag_outlined, size: 46)),
+            ),
+            Center(
+              child: SizedBox(
+                width: 170,
+                child: LinearProgressIndicator(
+                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xff9972ff),
+                  value: MediaQuery.disableAnimationsOf(context) ? 0.5 : null,
+                ),
+              ),
+            ),
+            space,
             Center(
               child: Text(
                 q == null

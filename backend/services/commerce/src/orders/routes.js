@@ -1,4 +1,6 @@
 export const ordersRoutes = store => ({
+  '/internal/customer-insights': input => store.customerInsights(input),
+  '/internal/customer-notices': input => store.customerNotices(input),
   '/internal/payments': input => store.history(input),
   '/internal/payment-check': input => store.verify(input),
   '/internal/orders': ({ actorId, offset, view, limit }) => store.orders(actorId, offset, view, limit),

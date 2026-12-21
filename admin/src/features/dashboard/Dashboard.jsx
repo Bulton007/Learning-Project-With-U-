@@ -1,3 +1,5 @@
+import Insights from '../../../../shared/dashboard/Insights'
+import Notifications from '../../../../shared/dashboard/Notifications'
 import Payments from '../../../../shared/dashboard/Payments'
 import Orders from '../orders/Orders'
 import InventoryAnalytics from './InventoryAnalytics'
@@ -125,7 +127,16 @@ function Inventory({ seller, chooseSeller, sellers }) {
           <p className="mb-2 text-xs font-extrabold uppercase tracking-widest text-brand">Operations</p>
           <h1 className="text-3xl sm:text-4xl">Inventory dashboard</h1>
         </div>
-        {tab === 'Stock' && <Refresh time={stock.time}/>}
+        <div className="flex flex-wrap gap-2">
+          {seller.canStock && <Notifications key={seller.id} base={base} openItem={row => {
+            setSection('Stock')
+            setWarehouse(row.warehouse_id)
+            setSearch(row.sku)
+            filter('All')
+            setSelected(row.position_id)
+          }}/>}
+          {tab === 'Stock' && <Refresh time={stock.time}/>}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <select className="dash-select" aria-label="Seller" value={seller.id}
@@ -157,7 +168,9 @@ function Inventory({ seller, chooseSeller, sellers }) {
             </button>)}
         </div>
         <p className="mt-3 text-xs text-muted">Totals cover the selected warehouses across all pages. Low and out-of-stock counts are per SKU per warehouse.</p>
-        <InventoryAnalytics rows={summary.rows} warehouse={warehouse} status={status} filter={filter}/>
+        <Insights base={base} warehouse={warehouse}>
+          <InventoryAnalytics rows={summary.rows} warehouse={warehouse} status={status} filter={filter}/>
+        </Insights>
       </>}
       <section className="mt-6 rounded-3xl border border-line bg-panel p-4 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">

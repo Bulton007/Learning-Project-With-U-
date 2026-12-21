@@ -1,6 +1,6 @@
 import { BakongPayment } from '../../../../shared/dashboard/Payments'
 import { useContext, useRef, useState } from 'react'
-import { Banknote, Check, CheckCircle2, ChevronRight, MapPin, QrCode, Truck } from 'lucide-react'
+import { Banknote, Check, CheckCircle2, ChevronRight, MapPin, QrCode, ShoppingBag } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Details, Session } from '../../../../shared/dashboard/reads'
 import { money } from '../../../../shared/dashboard/money'
@@ -9,8 +9,8 @@ import './checkout.css'
 
 function Loading({ label }) {
   return <div className="checkout-center" role="status">
-    <span className="checkout-orbit"><Truck size={29}/></span>
-    <strong>{label}</strong>
+    <span className="checkout-orbit"><ShoppingBag size={29}/></span>
+    <strong>{label}</strong><div className="checkout-rail"/>
   </div>
 }
 
@@ -40,6 +40,16 @@ function Shipping({ initial, next, back }) {
 
 function Review({ quote, contact, edit, place, method, choose }) {
   const [preview, setPreview] = useState(false)
+  if (preview && !quote.khqr) return <div className="bb-pay">
+    <span className="bb-tag">Payment preview</span>
+    <h3>KHQR · Demo QR</h3>
+    <div className="bb-code">
+      <QRCodeSVG value={previewText(quote.total_khr)} size={226} marginSize={4} fgColor="#171329" title="Demo code without payment information"/>
+    </div>
+    <strong>{money(quote.total_khr)}</strong>
+    <p>This demo code cannot accept payments.<br/>The order will use cash on delivery.</p>
+    <button className="bb-verify" onClick={() => setPreview(false)}>Back to checkout</button>
+  </div>
   const stores = new Set(quote.items.map(item => item.seller_id)).size
   return <section className="checkout-review">
     <div className="flex items-start gap-3">
@@ -69,14 +79,9 @@ function Review({ quote, contact, edit, place, method, choose }) {
       aria-pressed={method === 'khqr'} onClick={() => choose('khqr')}>
       <QrCode size={21}/>Bakong KHQR {quote.khqr === 'sit' && '· Test only'}
       {method === 'khqr' && <Check className="ml-auto" size={17}/>}</button> : <>
-    <button className="checkout-preview" aria-expanded={preview} onClick={() => setPreview(!preview)}>
-      <QrCode size={18}/>{preview ? 'Hide KHQR preview' : 'Preview KHQR'} <small>Demo only</small>
+    <button className="checkout-preview" onClick={() => setPreview(true)}>
+      <QrCode size={18}/>Preview KHQR <small>Demo only</small>
     </button>
-    {preview && <div className="checkout-demo">
-      <QRCodeSVG value={previewText(quote.total_khr)} size={148} marginSize={4} title="Demo code without payment information"/>
-      <b>{money(quote.total_khr)}</b>
-      <p>This demo code cannot accept payments. The order will use cash on delivery.</p>
-    </div>}
     </>}
     <p className="text-xs text-muted">Review by {new Date(quote.expires_at).toLocaleTimeString([], {
       hour: '2-digit', minute: '2-digit',
@@ -144,7 +149,7 @@ export function useCheckout({ bag, dashboard, refresh }) {
     {phase === 'shipping' && <Shipping initial={contact} back={back}
       next={value => { setContact(value); setPhase('review') }}/>}
     {phase === 'review' && <Review method={method} choose={choose} quote={quote} contact={contact} edit={() => setPhase('shipping')} place={() => request(true)}/>}
-    {phase === 'receipt' && <div className="checkout-center" role="status">
+    {phase === 'receipt' && <div className="checkout-center checkout-receipt">
       {receipt.method === 'khqr' ? <BakongPayment orderId={receipt.order_id}
         initial={{ ...receipt, status: receipt.payment_status, amount_khr: receipt.total_khr, provider: quote.khqr }}/> : <>
       <span className="checkout-success"><CheckCircle2 size={38}/></span>
@@ -154,7 +159,7 @@ export function useCheckout({ bag, dashboard, refresh }) {
         <p>Pay <b>{money(receipt.total_khr)}</b> in cash on delivery.</p>
       </>}
       </>}
-      <button className="shop-cta w-full" onClick={dashboard}>View my orders</button>
+      <button className={receipt.method === 'khqr' ? 'dash-action justify-center w-full' : 'shop-cta w-full'} onClick={dashboard}>View my orders</button>
       <button className="font-bold text-brand" onClick={close}>Continue shopping</button>
     </div>}
     {phase === 'uncertain' && <div className="grid gap-4" role="alert">

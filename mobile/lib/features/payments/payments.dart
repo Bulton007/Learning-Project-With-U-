@@ -90,6 +90,7 @@ class _BakongPaymentState extends State<BakongPayment>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (p == null && busy) const Center(child: Text('Preparing your QR…')),
         if (p != null) ...[
           Text(
             p['provider'] == 'sit' ? 'Bakong KHQR · Test only' : 'Bakong KHQR',
@@ -99,6 +100,8 @@ class _BakongPaymentState extends State<BakongPayment>
               fontWeight: FontWeight.bold,
             ),
           ),
+          if (waiting && !review && seconds > 0 && image != null)
+            _ScanCard(image!, ticks),
           Text(
             khr(p['amount_khr']),
             textAlign: TextAlign.center,
@@ -123,38 +126,13 @@ class _BakongPaymentState extends State<BakongPayment>
             )
           else if (image != null) ...[
             Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 276),
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Image.memory(
-                    image!,
-                    gaplessPlayback: true,
-                    filterQuality: FilterQuality.none,
-                    semanticLabel: 'Scan this KHQR in your banking app',
-                    errorBuilder: (_, _, _) => const Center(
-                      child: Text(
-                        'QR unavailable',
-                        style: TextStyle(color: Colors.black),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            space,
-            Center(
               child: Text(
                 "${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')} left",
               ),
             ),
             const Text(
               'Scan with your banking app or import a screenshot. Check the recipient and amount before paying.',
+              textAlign: TextAlign.center,
             ),
           ] else
             const Text('Preparing your QR…'),
@@ -168,7 +146,11 @@ class _BakongPaymentState extends State<BakongPayment>
             style: TextStyle(color: colors.error),
           ),
         if (waiting)
-          FilledButton.tonalIcon(
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xffc8b5ff),
+              foregroundColor: const Color(0xff241744),
+            ),
             onPressed: busy ? null : verify,
             icon: const Icon(Icons.refresh),
             label: Text(busy ? 'Checking…' : 'Verify payment'),
@@ -282,6 +264,95 @@ class _PaymentsState extends State<Payments> {
         onPressed: () => setState(() => revision++),
         icon: const Icon(Icons.refresh),
         label: const Text('Refresh payments'),
+      ),
+    ],
+  );
+}
+
+class _ScanCard extends StatelessWidget {
+  final Uint8List bytes;
+  final int ticks;
+  const _ScanCard(this.bytes, this.ticks);
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      space,
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          child: Text(
+            'SCAN TO PAY',
+            style: TextStyle(
+              letterSpacing: 2,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+      Container(
+        margin: const EdgeInsets.symmetric(vertical: 20),
+        constraints: const BoxConstraints(maxWidth: 226),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: const [
+            BoxShadow(color: Color(0x29bb96ff), spreadRadius: 6),
+            BoxShadow(color: Color(0x45805eff), blurRadius: 44),
+          ],
+        ),
+        padding: const EdgeInsets.all(6),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(
+                bytes,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.none,
+                semanticLabel: 'Scan this KHQR in your banking app',
+                errorBuilder: (_, _, _) => const Center(
+                  child: Text(
+                    'QR unavailable',
+                    style: TextStyle(color: Colors.black),
+                  ),
+                ),
+              ),
+              if (!MediaQuery.disableAnimationsOf(context))
+                IgnorePointer(
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(ticks ~/ 4),
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 2700),
+                    curve: Curves.easeInOut,
+                    builder: (_, t, child) => Align(
+                      alignment: Alignment(0, 2 * t - 1),
+                      child: Opacity(opacity: 4 * t * (1 - t), child: child),
+                    ),
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Color(0x778454fa),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x336b56f9),
+                            blurRadius: 10,
+                            spreadRadius: 3,
+                          ),
+                        ],
+                      ),
+                      child: SizedBox(width: double.infinity, height: 2),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     ],
   );

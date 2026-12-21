@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../payments/payments.dart';
+import 'dashboard.dart';
 import '../dashboard/order_analytics.dart';
 import '../../app/store.dart';
 import '../../app/ui.dart';
@@ -26,9 +27,29 @@ class _OrdersState extends State<Orders> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            'Your orders',
-            style: Theme.of(context).textTheme.headlineMedium,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Your orders',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Notifications',
+                icon: const Icon(Icons.notifications_outlined),
+                onPressed: () async {
+                  await panel(context, _Notifications(widget.store));
+                  if (mounted) setState(() => revision++);
+                },
+              ),
+            ],
+          ),
+          space,
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.insights),
+            label: const Text('My dashboard'),
+            onPressed: () => panel(context, Dashboard(widget.store)),
           ),
           space,
           OutlinedButton.icon(
@@ -120,7 +141,7 @@ class _OrderDetailsState extends State<OrderDetails> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         heading(context, widget.order['reference'], busy: busy),
-        Text(widget.order['status']),
+        if (widget.order['status'] != null) Text(widget.order['status']),
         for (final line in widget.order['items'] ?? [])
           Text("${line['quantity']} × ${line['description']}"),
         amount('Total', widget.order['total_khr']),
@@ -164,5 +185,124 @@ class _OrderDetailsState extends State<OrderDetails> {
         }, private: true),
       ],
     ),
+  );
+}
+
+class _Notifications extends StatefulWidget {
+  final Store store;
+  const _Notifications(this.store);
+  @override
+  State<_Notifications> createState() => _NotificationsState();
+}
+
+class _NotificationsState extends State<_Notifications> {
+  bool unread = false, saving = false;
+  int offset = 0, revision = 0;
+  static const labels = {
+    'placed': 'Order placed',
+    'paid': 'Payment received',
+    'review': 'Payment needs review',
+    'failed': 'Payment failed',
+    'voided': 'Order cancelled',
+    'refunded': 'Payment refunded',
+    'accept': 'Order accepted',
+    'pack': 'Items packed',
+    'dispatch': 'Shipment on the way',
+    'deliver': 'Delivery confirmed',
+    'return': 'Return received',
+  };
+  Future<void> mark(List<RowData> rows) async {
+    setState(() => saving = true);
+    try {
+      await widget.store.authenticated(
+        'notifications/read',
+        method: 'POST',
+        body: {'ids': rows.map((r) => r['notice_key']).toList()},
+      );
+      if (mounted)
+        setState(() {
+          revision++;
+          if (unread) offset = 0;
+        });
+    } on ApiError catch (error) {
+      if (mounted) notice(context, error.toString());
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      heading(context, 'Notifications'),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Unread only'),
+        value: unread,
+        onChanged: saving
+            ? null
+            : (v) => setState(() {
+                unread = v;
+                offset = 0;
+              }),
+      ),
+      Query(
+        widget.store,
+        'notifications?offset=$offset&unread=$unread',
+        (rows) {
+          final fresh = rows.where((r) => r['unread'] == true).toList();
+          return Column(
+            children: [
+              if (rows.isEmpty) const Text('No notifications here.'),
+              if (fresh.isNotEmpty)
+                TextButton(
+                  onPressed: saving ? null : () => mark(fresh),
+                  child: const Text('Mark page as read'),
+                ),
+              for (final r in rows)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    labels[r['kind']] ?? 'Order update',
+                    style: TextStyle(
+                      fontWeight: r['unread'] == true
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
+                  subtitle: Text(
+                    [
+                      r['reference'],
+                      r['seller'],
+                    ].whereType<String>().join(' · '),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: saving
+                      ? null
+                      : () async {
+                          if (r['unread'] == true) await mark([r]);
+                          if (context.mounted)
+                            await panel(context, OrderDetails(widget.store, r));
+                        },
+                ),
+              if (offset > 0)
+                TextButton(
+                  onPressed: () => setState(() => offset -= 15),
+                  child: const Text('Previous'),
+                ),
+              if (rows.isNotEmpty &&
+                  offset + 15 < units(rows.first['filtered_count']))
+                TextButton(
+                  onPressed: () => setState(() => offset += 15),
+                  child: const Text('Next'),
+                ),
+            ],
+          );
+        },
+        private: true,
+        key: ValueKey(revision),
+      ),
+    ],
   );
 }

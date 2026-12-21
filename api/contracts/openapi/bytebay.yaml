@@ -1230,6 +1230,117 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { $ref: '#/components/responses/Error409' }
         '503': { $ref: '#/components/responses/Error503' }
+  /insights:
+    get:
+      operationId: readCustomerInsights
+      parameters:
+      - { name: days, in: query, schema: { type: integer, enum: [7,30], default: 7 } }
+      responses:
+        '200':
+          description: Daily totals in Cambodia time, including days with no activity.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CustomerActivity' } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /notifications:
+    get:
+      operationId: listCustomerNotifications
+      parameters:
+      - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: unread, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Up to 15 current notifications for this account.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /notifications/read:
+    post:
+      operationId: markCustomerNotificationsRead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, minItems: 1, maxItems: 15, items: { type: string, pattern: '^[a-z]+-[a-zA-Z0-9-]{1,50}$' } }
+      responses:
+        '200':
+          description: Number of newly acknowledged notifications.
+          content:
+            application/json:
+              schema: { type: object, properties: { acknowledged: { type: integer } } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/insights:
+    get:
+      operationId: readStockInsights
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: days, in: query, schema: { type: integer, enum: [7,30], default: 7 } }
+      - { name: warehouse, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Daily totals in Cambodia time, including days with no activity.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/StockActivity' } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/notifications:
+    get:
+      operationId: listStockNotifications
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: unread, in: query, schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Up to 15 current notifications for this account.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/notifications/read:
+    post:
+      operationId: markStockNotificationsRead
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, minItems: 1, maxItems: 15, items: { type: string, pattern: '^[a-z]+-[a-zA-Z0-9-]{1,50}$' } }
+      responses:
+        '200':
+          description: Number of newly acknowledged notifications.
+          content:
+            application/json:
+              schema: { type: object, properties: { acknowledged: { type: integer } } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
 components:
   parameters:
     AdminKey:
@@ -1296,6 +1407,43 @@ components:
     Error503:
       description: Service temporarily unavailable
   schemas:
+    CustomerActivity:
+      type: object
+      required: [day_key, paid_khr, paid, pending, closed]
+      properties:
+        day_key: { type: string, format: date }
+        paid_khr: { type: string, pattern: '^[0-9]+$' }
+        paid: { type: integer }
+        pending: { type: integer }
+        closed: { type: integer }
+    StockActivity:
+      type: object
+      required: [day_key, received, dispatched]
+      properties:
+        day_key: { type: string, format: date }
+        received: { type: string }
+        dispatched: { type: string }
+    Notification:
+      type: object
+      required: [notice_key, kind, unread, unread_count, filtered_count]
+      properties:
+        notice_key: { type: string }
+        kind: { type: string }
+        unread: { type: boolean }
+        unread_count: { type: integer }
+        filtered_count: { type: integer }
+        order_id: { type: string, format: uuid, nullable: true }
+        reference: { type: string, nullable: true }
+        total_khr: { type: string, nullable: true }
+        seller: { type: string, nullable: true }
+        created_at: { type: string, format: date-time, nullable: true }
+        warehouse_id: { type: string, format: uuid, nullable: true }
+        position_id: { type: string, format: uuid, nullable: true }
+        sku: { type: string, nullable: true }
+        warehouse: { type: string, nullable: true }
+        product: { type: string, nullable: true }
+        expected_on: { type: string, format: date, nullable: true }
+        quantity: { type: integer, nullable: true }
     Riel:
       type: string
       pattern: '^[0-9]+$'

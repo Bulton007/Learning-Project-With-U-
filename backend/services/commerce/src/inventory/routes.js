@@ -1,4 +1,6 @@
 export const inventoryRoutes = store => ({
+  '/internal/stock-insights': input => store.stockInsights(input),
+  '/internal/stock-notices': input => store.stockNotices(input),
   '/internal/administration': input => store.administration(input.actorId, input.sellerId, input),
   '/internal/command': input => store.command(input.actorId, input.sellerId, input),
   '/internal/stock-summary': ({ actorId, sellerId }) => store.summary(actorId, sellerId),
