@@ -41,14 +41,14 @@ for delivery fees and limits.
 ## Dashboards and notifications
 
 Run the standard launcher after updating to apply migration 015. On the web,
-open My dashboard. In [Flutter](mobile/README.md), open Orders and select
+open My dashboard and choose Spending. In [Flutter](mobile/README.md), open Orders and select
 My dashboard or the bell. Pick a 7 or 30 day period and select any day for
 its total. Spending groups currently paid orders by order date in Cambodia
 and excludes Bakong sandbox transactions. Closed includes failed, voided and
 refunded payments. The scan animation has no effect on payment verification.
 
-In admin, select Stock and a warehouse to compare receipts and dispatches.
-The ring shows the current count of stock positions in each state.
+In admin, select Stock, a warehouse and Movement history to compare receipts and dispatches.
+Stock overview shows the current count of stock positions in each state.
 Stock alerts cover all accessible locations for the selected seller, including
 deliveries due within seven days and overdue shipments. The in-app feed tracks
 new order transitions from migration 015 onward. Read status is per account.

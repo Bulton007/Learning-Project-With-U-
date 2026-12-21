@@ -106,7 +106,7 @@ class _CatalogState extends State<Catalog> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
                 children: [
-                  if (offset == 0 && category == '' && search == '')
+                  if (offset == 0 && category == '' && search == '' && !inStock)
                     KeyboardHero(widget.openStudio),
                   space,
                   Text(
@@ -118,9 +118,13 @@ class _CatalogState extends State<Catalog> {
                   space,
                   if (rows.isEmpty)
                     Text(
-                      offset == 0
-                          ? 'No listings found. Try another filter or pull to refresh.'
-                          : 'No further listings.',
+                      offset != 0
+                          ? 'No further listings.'
+                          : search.isNotEmpty || inStock
+                          ? 'No listings match your filters.'
+                          : category.isEmpty
+                          ? 'No active products in the store yet.'
+                          : 'No active listings in ${categories[category]} yet.',
                     ),
                   GridView.builder(
                     shrinkWrap: true,

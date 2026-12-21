@@ -1,7 +1,7 @@
 .bb-ins { --chart-0: #9771f4; --chart-1: #24bda8; --chart-2: #fb9069; font-variant-numeric: tabular-nums; }
 .ins-period { padding: 4px; background: var(--surface); border-radius: 14px; border: 1px solid var(--line); }
 .ins-period button { padding: 7px 12px; font-size: 12px; border-radius: 10px; font-weight: 800; color: var(--muted); }
-.ins-period [aria-pressed=true] { background: var(--tint); color: var(--brand); }
+.ins-period [aria-pressed=true] { background: color-mix(in srgb,var(--brand) 13%,var(--panel)); color: var(--brand); }
 .ins-grid { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(285px,1fr); gap: 32px; margin-top: 16px; }
 .ins-total { font-size: 26px; letter-spacing: -.035em; font-weight: 800; display: flex; flex-wrap: wrap; gap: 14px; }
 .ins-total span { font-size: 16px; letter-spacing: normal; }

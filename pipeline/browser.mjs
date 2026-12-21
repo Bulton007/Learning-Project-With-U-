@@ -1,7 +1,8 @@
 import { processOrder } from './seller-orders.mjs'
 import { guestShop } from './storefront.mjs'
-import { productImages } from './product-images-browser.mjs'
+import { productImages, demoInventory } from './product-images-browser.mjs'
 import { manageInventory } from './operations.mjs'
+import { dashboardCharts } from './dashboard-charts-browser.mjs'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -50,18 +51,21 @@ export async function browserAccounts(t, query) {
 
   const web = await open('web', 4173)
   await productImages(browser)
+  await demoInventory(browser)
   const shop = await context.newPage()
   await guestShop(shop)
   await registerAndSignIn(web, 'web-test@example.test')
   await web.reload()
   await web.getByRole('heading', { name: 'My dashboard' }).waitFor()
   await web.getByText('No orders yet.').waitFor()
+  await web.getByRole('region', { name: 'Order status' }).getByText('No order history yet.').waitFor()
   await web.getByText('You haven’t saved any products yet.').waitFor()
   await query(`DECLARE @id uniqueidentifier = (SELECT id FROM commerce.accounts WHERE email='web-test@example.test');
     UPDATE commerce.orders SET customer_id=@id WHERE reference='BB-7291';
     INSERT commerce.saved_items(account_id,sku_id) SELECT @id,id FROM commerce.skus WHERE code='NB-14';`)
   await web.getByRole('button', { name: 'Refresh dashboard' }).click()
   await web.getByText('Circuit Hub · NB-14').waitFor()
+  await web.getByRole('region', { name: 'Order value by month' }).locator('.analytics-detail').getByText('9,608,000 KHR').waitFor()
   await web.getByRole('button', { name: 'View order' }).click()
   const details = web.getByRole('dialog')
   await details.getByText('9,608,000 KHR', { exact: true }).waitFor()
@@ -93,8 +97,10 @@ export async function browserAccounts(t, query) {
   const seller = admin.getByLabel('Seller', { exact: true })
   await seller.selectOption({ label: 'Byte Works' })
   await admin.getByText('No stock positions yet.').waitFor()
+  await admin.getByRole('region', { name: 'Stock health' }).getByText('No stock positions in this selection.').waitFor()
   await seller.selectOption({ label: 'Circuit Hub' })
   await admin.getByLabel('Warehouse', { exact: true }).selectOption({ label: 'Phnom Penh · BKK1' })
+  await admin.getByRole('region', { name: 'Warehouse supply' }).getByText('Phnom Penh · BKK1', { exact: true }).waitFor()
   await admin.getByRole('button', { name: /Incoming units.*12/ }).click()
   await admin.getByRole('button', { name: /NovaBook 14/ }).click()
   await admin.getByRole('dialog').getByText('PO-TEST').waitFor()
@@ -120,4 +126,5 @@ export async function browserAccounts(t, query) {
   await web.waitForURL('**/login')
   await web.reload()
   await web.waitForURL('**/login')
+  await dashboardCharts(browser)
 }
