@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 // Use the real customer's same-origin session to prepare a fresh COD order.
 export async function processOrder(admin, web, query) {
-  const reference = await web.evaluate(async () => {
+  const place = methodName => web.evaluate(async methodName => {
     async function request(path, method = 'GET', data) {
       const result = await fetch('/api/v1/' + path, {
         method, headers: { 'X-ByteBay-Client': 'web', 'Content-Type': 'application/json' },
@@ -15,9 +15,10 @@ export async function processOrder(admin, web, query) {
     await request('cart/' + sku.sku_id, 'PUT', { previous: 0, quantity: 1 })
     const review = await request('checkout/quote', 'POST', {})
     const receipt = await request('checkout', 'POST', { quoteId: review.quote_id, recipient: 'Customer',
-      address: 'Street 103', phone: '012345678', city: 'Phnom Penh', method: 'cash_on_delivery' })
-    return receipt.reference
-  })
+      address: 'Street 103', phone: '012345678', city: 'Phnom Penh', method: methodName })
+    return receipt
+  }, methodName)
+  const { reference } = await place('cash_on_delivery')
   await query(`INSERT commerce.seller_roles(seller_id,account_id,role_name)
     SELECT s.id,a.id,'manager' FROM commerce.sellers s CROSS JOIN commerce.accounts a
     WHERE a.email='admin-test@example.test' AND s.name='Circuit Hub'`)
@@ -47,4 +48,24 @@ export async function processOrder(admin, web, query) {
   await web.getByText('Cash on delivery · paid').waitFor()
   await web.getByText(/Tracking TRK-123/).waitFor()
   await web.keyboard.press('Escape')
+
+  const qr = await place('khqr')
+  await web.reload()
+  await web.getByLabel('Search payments').fill(qr.reference)
+  await web.getByRole('button', { name: new RegExp(qr.reference + '.*Bakong KHQR') }).click()
+  const payment = web.getByRole('dialog')
+  const image = payment.getByRole('img', { name: /Scan this KHQR/ })
+  await image.waitFor()
+  assert.equal(await image.evaluate(async img => { await img.decode(); return img.naturalWidth }), 512)
+  assert.equal(await payment.evaluate(d => d.scrollWidth <= d.clientWidth), true)
+  await web.keyboard.press('Escape')
+  await admin.getByRole('button', { name: 'Payments', exact: true }).click()
+  await admin.getByLabel('Search payments').fill(qr.reference)
+  await admin.getByRole('button', { name: new RegExp(qr.reference) }).click()
+  assert.equal(await dialog.getByRole('img').count(), 0)
+  // The fixture returns only 18,000 KHR for this 3,508,000 KHR order.
+  await query(`UPDATE commerce.qr_sessions SET next_check=SYSUTCDATETIME() WHERE order_id='${qr.order_id}'`)
+  await dialog.getByRole('button', { name: 'Verify payment' }).click()
+  await dialog.getByText(/Needs review/).waitFor()
+  await admin.keyboard.press('Escape')
 }

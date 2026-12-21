@@ -1,3 +1,4 @@
+import { BakongPayment } from '../../../../shared/dashboard/Payments'
 import { money } from '../../../../shared/dashboard/money'
 import { useContext, useState } from 'react'
 import { ReadState, Session, useRead } from '../../../../shared/dashboard/reads'
@@ -35,7 +36,8 @@ export default function Delivery({ id, busy, setBusy }) {
   return <section className="mt-5 grid gap-2 border-t border-line pt-4 text-sm">
     <h3 className="font-bold">Delivery details</h3>
     <p>{info.recipient} · {info.phone}<br/>{info.address}, {info.city}</p>
-    <strong className="text-brand" role="status">Cash on delivery · {voided ? 'Voided' : info.payment_status}</strong>
+    {info.method === 'khqr' ? <BakongPayment orderId={id}/> :
+    <strong className="text-brand" role="status">Cash on delivery · {voided ? 'Voided' : info.payment_status}</strong>}
     {!voided && info.shipments?.map((shipment, i) => <div key={i} className="rounded-xl bg-surface p-3">
       <div className="flex flex-wrap justify-between gap-2">
         <strong>{shipment.seller}</strong><span>{shipment.stage}</span>

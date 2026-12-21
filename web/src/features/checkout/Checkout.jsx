@@ -1,3 +1,4 @@
+import { BakongPayment } from '../../../../shared/dashboard/Payments'
 import { useContext, useRef, useState } from 'react'
 import { Banknote, Check, CheckCircle2, ChevronRight, MapPin, QrCode, Truck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -37,7 +38,7 @@ function Shipping({ initial, next, back }) {
   </form>
 }
 
-function Review({ quote, contact, edit, place }) {
+function Review({ quote, contact, edit, place, method, choose }) {
   const [preview, setPreview] = useState(false)
   const stores = new Set(quote.items.map(item => item.seller_id)).size
   return <section className="checkout-review">
@@ -61,7 +62,13 @@ function Review({ quote, contact, edit, place }) {
       <dt>Delivery · {stores} {stores === 1 ? 'store' : 'stores'}</dt><dd>{money(quote.delivery_khr)}</dd>
       <dt>Total</dt><dd>{money(quote.total_khr)}</dd>
     </dl>
-    <div className="checkout-payment"><Banknote size={21}/>Cash on delivery<Check className="ml-auto" size={17}/></div>
+    <button className={method === 'cash_on_delivery' ? 'checkout-payment' : 'checkout-preview'}
+      aria-pressed={method === 'cash_on_delivery'} onClick={() => choose('cash_on_delivery')}>
+      <Banknote size={21}/>Cash on delivery{method === 'cash_on_delivery' && <Check className="ml-auto" size={17}/>}</button>
+    {quote.khqr ? <button className={method === 'khqr' ? 'checkout-payment' : 'checkout-preview'}
+      aria-pressed={method === 'khqr'} onClick={() => choose('khqr')}>
+      <QrCode size={21}/>Bakong KHQR {quote.khqr === 'sit' && '· Test only'}
+      {method === 'khqr' && <Check className="ml-auto" size={17}/>}</button> : <>
     <button className="checkout-preview" aria-expanded={preview} onClick={() => setPreview(!preview)}>
       <QrCode size={18}/>{preview ? 'Hide KHQR preview' : 'Preview KHQR'} <small>Demo only</small>
     </button>
@@ -70,10 +77,11 @@ function Review({ quote, contact, edit, place }) {
       <b>{money(quote.total_khr)}</b>
       <p>This demo code cannot accept payments. The order will use cash on delivery.</p>
     </div>}
+    </>}
     <p className="text-xs text-muted">Review by {new Date(quote.expires_at).toLocaleTimeString([], {
       hour: '2-digit', minute: '2-digit',
     })}. We’ll check the stock and total again when you place the order.</p>
-    <button className="shop-cta w-full" onClick={place}>Place order · {money(quote.total_khr)}</button>
+    <button className="shop-cta w-full" onClick={place}>{method === 'khqr' ? 'Place order and show QR' : 'Place order'} · {money(quote.total_khr)}</button>
   </section>
 }
 
@@ -84,6 +92,7 @@ const titles = { pricing: 'Checkout', shipping: 'Delivery details', review: 'Rev
 export function useCheckout({ bag, dashboard, refresh }) {
   const { profile, check } = useContext(Session)
   const [phase, setPhase] = useState('')
+  const [method, choose] = useState('cash_on_delivery')
   const [quote, setQuote] = useState(null)
   const [contact, setContact] = useState(null)
   const [receipt, setReceipt] = useState(null)
@@ -104,7 +113,7 @@ export function useCheckout({ bag, dashboard, refresh }) {
     setPhase(placing ? 'placing' : 'pricing')
     try {
       if (placing) {
-        const order = await submit('checkout', { ...contact, quoteId: quote.quote_id, method: 'cash_on_delivery' })
+        const order = await submit('checkout', { ...contact, quoteId: quote.quote_id, method })
         if (!order.order_id || !order.reference) throw new Error('Receipt unavailable')
         setReceipt(order)
         setPhase('receipt')
@@ -112,6 +121,7 @@ export function useCheckout({ bag, dashboard, refresh }) {
       } else {
         const pricing = await submit('checkout/quote')
         if (!pricing.quote_id || !pricing.items?.length) throw new Error('Quote unavailable')
+        choose('cash_on_delivery')
         setQuote(pricing)
         setContact({ recipient: profile.displayName })
         setPhase('shipping')
@@ -133,13 +143,16 @@ export function useCheckout({ bag, dashboard, refresh }) {
     {busy && <Loading label={phase === 'pricing' ? 'Checking stock and prices…' : 'Reserving your items…'}/>}
     {phase === 'shipping' && <Shipping initial={contact} back={back}
       next={value => { setContact(value); setPhase('review') }}/>}
-    {phase === 'review' && <Review quote={quote} contact={contact} edit={() => setPhase('shipping')} place={() => request(true)}/>}
+    {phase === 'review' && <Review method={method} choose={choose} quote={quote} contact={contact} edit={() => setPhase('shipping')} place={() => request(true)}/>}
     {phase === 'receipt' && <div className="checkout-center" role="status">
+      {receipt.method === 'khqr' ? <BakongPayment orderId={receipt.order_id}
+        initial={{ ...receipt, status: receipt.payment_status, amount_khr: receipt.total_khr, provider: quote.khqr }}/> : <>
       <span className="checkout-success"><CheckCircle2 size={38}/></span>
       <strong>{receipt.reference}</strong>
       {receipt.payment_status === 'voided' ? <p>This order was cancelled.</p> : <>
         <p>Your items are reserved.</p>
         <p>Pay <b>{money(receipt.total_khr)}</b> in cash on delivery.</p>
+      </>}
       </>}
       <button className="shop-cta w-full" onClick={dashboard}>View my orders</button>
       <button className="font-bold text-brand" onClick={close}>Continue shopping</button>
