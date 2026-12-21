@@ -6,9 +6,11 @@ environment:
   sdk: '>=3.14.0 <4.0.0'
 dependencies:
   material_ui: ^1.1.0
+  shared_preferences: ^2.5.3
   flutter:
     sdk: flutter
 dev_dependencies:
+  shared_preferences_platform_interface: ^2.4.1
   flutter_test:
     sdk: flutter
 flutter:

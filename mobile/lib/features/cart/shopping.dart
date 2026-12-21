@@ -6,6 +6,14 @@ import '../../core/network/api.dart';
 import '../catalog/catalog.dart';
 import '../checkout/checkout.dart';
 
+int lowerQuantity(RowData item) {
+  final stock = units(item['available']);
+  final current = units(item['quantity']);
+  // A one-unit decrement can still exceed stock and be rejected by SQL.
+  if (item['active'] != true || stock < 1 || current <= 1) return 0;
+  return current > stock ? stock : current - 1;
+}
+
 bool fulfillable(RowData item) =>
     item['active'] == true &&
     units(item['available']) >= units(item['quantity']);
@@ -103,7 +111,7 @@ class Shopping extends StatelessWidget {
                       if (bag) ...[
                         if (!fulfillable(item))
                           const Text(
-                            'Insufficient stock. Reduce or remove this line.',
+                            'Stock changed. Reduce to the available quantity or remove this item.',
                           ),
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -111,14 +119,13 @@ class Shopping extends StatelessWidget {
                             IconButton(
                               tooltip: 'Decrease quantity',
                               icon: const Icon(Icons.remove),
-                              onPressed:
-                                  store.busy || units(item['quantity']) <= 1
+                              onPressed: store.busy || lowerQuantity(item) == 0
                                   ? null
                                   : () => perform(
                                       context,
                                       () => store.change(
                                         item,
-                                        quantity: units(item['quantity']) - 1,
+                                        quantity: lowerQuantity(item),
                                       ),
                                     ),
                             ),

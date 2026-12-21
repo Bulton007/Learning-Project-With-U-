@@ -22,7 +22,8 @@ const sorting = {
 
 class Catalog extends StatefulWidget {
   final Store store;
-  const Catalog(this.store, {super.key});
+  final VoidCallback openStudio;
+  const Catalog(this.store, this.openStudio, {super.key});
   @override
   State<Catalog> createState() => _CatalogState();
 }
@@ -131,22 +132,18 @@ class _CatalogState extends State<Catalog> {
                               ),
                             ),
                           ),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(50),
-                            child: ColoredBox(
-                              color: Colors.white12,
-                              child: IconButton(
-                                iconSize: 30,
-                                padding: const EdgeInsets.all(12),
-                                tooltip: 'Shop components',
-                                onPressed: () =>
-                                    filter(() => category = 'component'),
-                                icon: const Icon(
-                                  Icons.memory_rounded,
-                                  color: Colors.white,
-                                ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(
+                                alpha: .18,
+                              ),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
                               ),
                             ),
+                            onPressed: widget.openStudio,
+                            child: const Text('3D Studio'),
                           ),
                         ],
                       ),
