@@ -11,7 +11,7 @@ export const flow = {
   Returned: { action: 'refund', label: 'Record refund', event: 'Cash refunded',
     field: 'Refund receipt reference', manager: true, cash: true },
 }
-export const stages = ['All', ...Object.keys(flow), 'Refunded', 'Cancelled']
+export const stages = ['All', ...Object.keys(flow), 'Awaiting payment', 'Delivered (QR)', 'Refunded', 'Cancelled']
 
 export function actionData(order, input) {
   const step = flow[order.stage]

@@ -70,8 +70,20 @@ and at most 100 warehouse allocations. The supported total is 1 through
 9,007,199,254,740,991 KHR. Delivery details belong in the authenticated JSON
 body. Keep them out of URLs and request logs.
 
-Seller operations record offline cash activity. Provider settlement remains separate.
-The KHQR demo sends no request to a bank and cannot mark a payment paid.
+When the quote contains `khqr` set to `sit` or `production`, the shopper can
+submit `method` as `khqr`. Changing the method on a placed quote returns 409.
+Use [direct Bakong setup](../docker/BAKONG.md) for credentials and reconciliation.
+
+| Route | Result |
+| --- | --- |
+| GET `/payments` | Customer transactions, 20 per page. Filter using state, search and offset. |
+| POST `/payments/{orderId}/verify` | Create or reopen the owner's QR, then check the stored transaction with Bakong. |
+| GET `/sellers/{sellerId}/payments` | Manager-only seller shares and references. |
+| POST `/sellers/{sellerId}/payments/{orderId}/verify` | Recheck a seller order without exposing a customer QR. |
+
+Verification accepts no client payment data. Pending QR orders are locked
+against fulfillment and direct cancellation. A verified QR delivery skips
+cash collection. Cash return and refund commands are for COD orders only.
 
 ## Admin operations
 

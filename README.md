@@ -32,8 +32,10 @@ See the [local setup guide](docker/README.md) for troubleshooting and the
 ## Checkout
 
 Use the [shop](http://127.0.0.1:5173/shop) to add available items, sign in and
-check out. Cash on delivery creates an order and reserves inventory. The QR
-preview displays demo text only. See [checkout configuration](api/README.md#checkout)
+check out. Cash on delivery and [direct Bakong KHQR](docker/BAKONG.md)
+reserve inventory at checkout. KHQR requires merchant configuration.
+Customers can reopen payments in Transaction history. Managers can verify
+seller payments in admin. See [checkout configuration](api/README.md#checkout)
 for delivery fees and limits.
 
 ## Database

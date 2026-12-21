@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../payments/payments.dart';
 import '../../app/store.dart';
 import '../../app/ui.dart';
 import '../../core/network/api.dart';
@@ -28,6 +29,14 @@ class _OrdersState extends State<Orders> {
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           space,
+          OutlinedButton.icon(
+            icon: const Icon(Icons.receipt_long),
+            label: const Text('Transaction history'),
+            onPressed: () async {
+              await panel(context, Payments(widget.store));
+              if (mounted) setState(() => revision++);
+            },
+          ),
           if (rows.isEmpty) const Text('No orders to show.'),
           for (final row in rows)
             Card(
@@ -119,7 +128,10 @@ class _OrderDetailsState extends State<OrderDetails> {
                 "${d['recipient']} · ${d['phone']}\n${d['address']}, ${d['city']}",
               ),
               space,
-              Text("Cash on delivery · ${d['payment_status']}"),
+              if (d['method'] == 'khqr')
+                BakongPayment(widget.store, widget.order['order_id'])
+              else
+                Text("Cash on delivery · ${d['payment_status']}"),
               for (final s in d['shipments'] ?? [])
                 Text("${s['seller']} · ${s['stage']} ${s['tracking'] ?? ''}"),
               if (error.isNotEmpty)

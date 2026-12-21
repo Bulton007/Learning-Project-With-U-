@@ -1,3 +1,4 @@
+import Payments from '../../../../shared/dashboard/Payments'
 import Delivery from '../orders/Delivery'
 import { useState } from 'react'
 import { ArrowUpRight, ChevronRight, Heart, Laptop, Package, Truck } from 'lucide-react'
@@ -133,6 +134,7 @@ export default function Dashboard() {
         </section>
         <SavedItems/>
       </div>
+      <Payments/>
       {order && <OrderDetails order={order} close={() => setSelected(null)}/>}
     </>
   )

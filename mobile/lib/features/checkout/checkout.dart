@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../payments/payments.dart';
 import '../../app/store.dart';
 import '../../app/ui.dart';
 import '../../core/network/api.dart';
@@ -16,6 +17,7 @@ class _CheckoutState extends State<Checkout> {
   RowData? quote, receipt, submitted;
   bool busy = false, stale = false;
   String problem = '';
+  bool qr = false;
   static const labels = {
     'recipient': 'Recipient',
     'phone': 'Phone',
@@ -46,7 +48,7 @@ class _CheckoutState extends State<Checkout> {
         // A retry after a timeout must reuse the exact quote and delivery fields.
         submitted ??= {
           ...values,
-          'method': 'cash_on_delivery',
+          'method': qr ? 'khqr' : 'cash_on_delivery',
           'quoteId': quote!['quote_id'],
         };
         final result = await widget.store.authenticated(
@@ -72,6 +74,7 @@ class _CheckoutState extends State<Checkout> {
             result['items'].isEmpty)
           throw const ApiError(0);
         quote = result;
+        qr = false;
       }
     } on ApiError catch (e) {
       stale = e.status == 409 || e.status == 401;
@@ -111,19 +114,23 @@ class _CheckoutState extends State<Checkout> {
               ),
             ),
           ] else if (receipt != null) ...[
-            const Icon(Icons.check_circle_outline, size: 62),
-            space,
-            Text(
-              receipt!['reference'],
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            amount(
-              receipt!['payment_status'] == 'voided'
-                  ? 'Voided'
-                  : 'Cash on delivery',
-              receipt!['total_khr'],
-            ),
+            if (receipt!['method'] == 'khqr')
+              BakongPayment(widget.store, receipt!['order_id'])
+            else ...[
+              const Icon(Icons.check_circle_outline, size: 62),
+              space,
+              Text(
+                receipt!['reference'],
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              amount(
+                receipt!['payment_status'] == 'voided'
+                    ? 'Voided'
+                    : 'Cash on delivery',
+                receipt!['total_khr'],
+              ),
+            ],
             FilledButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Done'),
@@ -180,12 +187,37 @@ class _CheckoutState extends State<Checkout> {
               amount('Subtotal', q['subtotal_khr']),
               amount('Delivery', q['delivery_khr']),
               amount('Total', q['total_khr']),
-              const Text('Pay in cash on delivery.'),
+              if (q['khqr'] != null && submitted == null)
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Cash on delivery'),
+                      selected: !qr,
+                      onSelected: (_) => setState(() => qr = false),
+                    ),
+                    ChoiceChip(
+                      label: Text(
+                        q['khqr'] == 'sit'
+                            ? 'Bakong KHQR · Test only'
+                            : 'Bakong KHQR',
+                      ),
+                      selected: qr,
+                      onSelected: (_) => setState(() => qr = true),
+                    ),
+                  ],
+                )
+              else
+                Text(qr ? 'Bakong KHQR' : 'Pay in cash on delivery.'),
               space,
               FilledButton(
                 onPressed: () => send(true),
                 child: Text(
-                  submitted == null ? 'Place order' : 'Retry same order',
+                  submitted != null
+                      ? 'Retry same order'
+                      : qr
+                      ? 'Place order and show QR'
+                      : 'Place order',
                 ),
               ),
             ],

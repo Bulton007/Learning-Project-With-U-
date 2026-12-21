@@ -993,6 +993,76 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { $ref: '#/components/responses/Error409' }
         '503': { $ref: '#/components/responses/Error503' }
+  /payments:
+    get:
+      operationId: listCustomerPayments
+      parameters:
+      - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: state, in: query, schema: { type: string, enum: [all, pending, review, paid, failed, refunded, voided], default: all } }
+      - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Up to 20 transactions. Managers see the seller share including delivery.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /payments/{orderId}/verify:
+    post:
+      operationId: verifyCustomerPayment
+      description: Check Bakong using the stored QR. Only the owner can generate and receive a QR image.
+      parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Latest server status. A pending result may be cached for eight seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/payments:
+    get:
+      operationId: listSellerPayments
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: state, in: query, schema: { type: string, enum: [all, pending, review, paid, failed, refunded, voided], default: all } }
+      - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Up to 20 transactions. Managers see the seller share including delivery.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '503': { $ref: '#/components/responses/Error503' }
+  /sellers/{sellerId}/payments/{orderId}/verify:
+    post:
+      operationId: verifySellerPayment
+      description: Check Bakong using the stored QR. Only the owner can generate and receive a QR image.
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Latest server status. A pending result may be cached for eight seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '503': { $ref: '#/components/responses/Error503' }
   /checkout/quote:
     post:
       operationId: quoteCart
@@ -1062,7 +1132,7 @@ paths:
       operationId: listSellerOrders
       parameters:
       - { $ref: '#/components/parameters/sellerId' }
-      - { name: stage, in: query, schema: { type: string, default: All, enum: [All, New, Accepted, Packed, Shipped, Delivered, Collected, Returned, Refunded, Cancelled] } }
+      - { name: stage, in: query, schema: { type: string, default: All, enum: [All, New, Accepted, Packed, Shipped, Delivered, Collected, Returned, Refunded, Cancelled, Awaiting payment, Delivered (QR)] } }
       - { name: search, in: query, schema: { type: string, maxLength: 100 } }
       - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
@@ -1205,10 +1275,29 @@ components:
     Riel:
       type: string
       pattern: '^[0-9]+$'
+    Payment:
+      type: object
+      required: [order_id, reference, status]
+      properties:
+        order_id: { type: string, format: uuid }
+        reference: { type: string }
+        status: { type: string, enum: [pending, paid, voided, failed, refunded] }
+        method: { type: string, enum: [cash_on_delivery, khqr] }
+        provider: { type: string, nullable: true, enum: [sit, production, null] }
+        amount_khr: { $ref: '#/components/schemas/Riel' }
+        created_at: { type: string, format: date-time }
+        transaction_id: { type: string, nullable: true }
+        bank_hash: { type: string, nullable: true }
+        reviewed: { type: boolean, nullable: true, description: True when a payment needs review }
+        expires_at: { type: string, format: date-time, nullable: true }
+        verified_at: { type: string, format: date-time, nullable: true }
+        image: { type: string, format: byte, nullable: true, description: Base64 PNG for a pending customer payment }
+        filtered_count: { type: integer }
     CheckoutQuote:
       type: object
       required: [quote_id, expires_at, items, subtotal_khr, delivery_khr, total_khr]
       properties:
+        khqr: { type: string, nullable: true, enum: [sit, production, null] }
         quote_id: { type: string, format: uuid }
         expires_at: { type: string, format: date-time }
         subtotal_khr: { $ref: '#/components/schemas/Riel' }
@@ -1236,7 +1325,7 @@ components:
       required: [quoteId, method, recipient, phone, address, city]
       properties:
         quoteId: { type: string, format: uuid }
-        method: { type: string, enum: [cash_on_delivery] }
+        method: { type: string, enum: [cash_on_delivery, khqr] }
         recipient: { type: string, minLength: 1, maxLength: 100 }
         phone: { type: string, pattern: '^[+]?[0-9]{8,15}$' }
         address: { type: string, minLength: 1, maxLength: 350 }
@@ -1248,7 +1337,7 @@ components:
         order_id: { type: string, format: uuid }
         reference: { type: string }
         total_khr: { $ref: '#/components/schemas/Riel' }
-        method: { type: string, enum: [cash_on_delivery] }
+        method: { type: string, enum: [cash_on_delivery, khqr] }
         payment_status: { type: string }
     DeliveryRows:
       type: array
@@ -1261,7 +1350,7 @@ components:
           phone: { type: string }
           address: { type: string }
           city: { type: string }
-          method: { type: string, enum: [cash_on_delivery] }
+          method: { type: string, enum: [cash_on_delivery, khqr] }
           payment_status: { type: string }
           can_cancel: { type: boolean }
           shipments:

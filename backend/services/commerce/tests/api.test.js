@@ -65,8 +65,10 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 240000 }, asy
         AUTH_SQL_USER: login, AUTH_SQL_PASSWORD: password, IDENTITY_SECRET: key,
       }, 'http://127.0.0.1:8094/api/v1/auth/me', 403)
     } else {
-      workers[name] = await start(t, process.execPath, ['src/' + name + '/server.js'], {
+      workers[name] = await start(t, process.execPath, [...(name === 'orders' ? ['--import', './tests/bank-fixture.js'] : []), 'src/' + name + '/server.js'], {
         ...sql, SQL_USER: login, SQL_PASSWORD: password, SERVICE_SECRET: key,
+        ...(name === 'orders' && { BAKONG_MODE: 'sit', BAKONG_ACCOUNT: 'khqr@devb', BAKONG_NAME: 'ByteBay',
+          BAKONG_CITY: 'PHNOM PENH', BAKONG_TOKEN: 'fixture', BAKONG_BANK: 'Dev Bank', BAKONG_MERCHANT_ID: '123456' }),
         ...(name === 'inventory' && { REDIS_URL, REDIS_PASSWORD }),
       }, 'http://127.0.0.1:' + port + '/internal/ready')
     }
