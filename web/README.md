@@ -5,8 +5,10 @@ from the root. Open the [shop](http://127.0.0.1:5173/). The same storefront is a
 `/shop`. Catalog browsing is public. An admin can create an active SKU, receive
 stock and add an HTTPS image URL. Missing or broken images use a labeled
 [reference thumbnail](../shared/catalog/README.md) from Wikimedia Commons or
-bundled artwork; other products retain their category icon. The shop banner
+bundled artwork; other products show an explicitly labeled category preview. The shop banner
 restores the original Orbit 75 artwork with three selectable previews.
+The web keeps a fallback visible while external images load, and attempts a
+known Commons file redirect if its metadata lookup fails.
 The page checks for changes on focus and every minute while visible.
 
 Search by product name, SKU, brand or seller. Combine category, seller, brand,
