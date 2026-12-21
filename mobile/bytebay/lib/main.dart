@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
 import 'app/store.dart';
+import 'app/setup.dart';
 import 'app/ui.dart';
 import 'core/network/api.dart';
 import 'features/account/login.dart';
@@ -14,12 +15,45 @@ import 'features/setup_designer/layout.dart';
 import 'features/studio/studio.dart';
 
 void main() {
+  const configured = String.fromEnvironment('API_ORIGIN');
+  const setup = bool.fromEnvironment('SHOW_SETUP');
+  if (configured.isEmpty && (!kDebugMode || setup)) {
+    runApp(const Launch());
+    return;
+  }
   final origin = gateway(
-    const String.fromEnvironment('API_ORIGIN'),
+    configured,
     debug: kDebugMode,
     android: Platform.isAndroid,
   );
   runApp(ByteBay(Store(Gateway(origin))));
+}
+
+class Launch extends StatefulWidget {
+  const Launch({super.key});
+  @override
+  State<Launch> createState() => _LaunchState();
+}
+
+class _LaunchState extends State<Launch> {
+  Store? store;
+  void reset() {
+    final client = store?.api;
+    if (client is Gateway) client.close();
+    setState(() => store = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (store != null) return ByteBay(store!, onSetup: reset);
+    return MaterialApp(
+      title: 'ByteBay',
+      debugShowCheckedModeBanner: false,
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
+      home: StoreSetup((api) => setState(() => store = Store(api))),
+    );
+  }
 }
 
 ThemeData theme(Brightness mode) {
@@ -51,7 +85,8 @@ ThemeData theme(Brightness mode) {
 
 class ByteBay extends StatefulWidget {
   final Store store;
-  const ByteBay(this.store, {super.key});
+  final VoidCallback? onSetup;
+  const ByteBay(this.store, {this.onSetup, super.key});
   @override
   State<ByteBay> createState() => _ByteBayState();
 }
@@ -68,6 +103,7 @@ class _ByteBayState extends State<ByteBay> {
     home: Home(
       widget.store,
       (dark) => setState(() => mode = dark ? ThemeMode.light : ThemeMode.dark),
+      onSetup: widget.onSetup,
     ),
   );
 }
@@ -75,7 +111,8 @@ class _ByteBayState extends State<ByteBay> {
 class Home extends StatefulWidget {
   final Store store;
   final ValueChanged<bool> toggle;
-  const Home(this.store, this.toggle, {super.key});
+  final VoidCallback? onSetup;
+  const Home(this.store, this.toggle, {this.onSetup, super.key});
   @override
   State<Home> createState() => _HomeState();
 }
@@ -186,65 +223,100 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               ),
             ),
-            IconButton(
-              onPressed: account,
-              tooltip: store.signedIn ? 'Account' : 'Sign in',
-              icon: const Icon(Icons.person_outline_rounded),
-            ),
+            if (!store.preview)
+              IconButton(
+                onPressed: account,
+                tooltip: store.signedIn ? 'Account' : 'Sign in',
+                icon: const Icon(Icons.person_outline_rounded),
+              ),
           ],
         ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
-              child: IndexedStack(
-                index: index,
+              child: Column(
                 children: [
-                  Catalog(store, openStudio),
-                  if (store.signedIn) ...[
-                    Shopping(store, bag: false),
-                    Shopping(store, bag: true),
-                    if (index == 3) Orders(store) else const SizedBox.shrink(),
-                  ],
+                  if (widget.onSetup != null && !store.signedIn)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              store.preview
+                                  ? 'Offline preview'
+                                  : (store.api as Gateway).base.origin,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: widget.onSetup,
+                            child: const Text('Store setup'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Expanded(
+                    child: IndexedStack(
+                      index: index,
+                      children: [
+                        Catalog(store, openStudio),
+                        if (store.signedIn) ...[
+                          Shopping(store, bag: false),
+                          Shopping(store, bag: true),
+                          if (index == 3)
+                            Orders(store)
+                          else
+                            const SizedBox.shrink(),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) async {
-            if (i != 0 && !store.signedIn) {
-              await panel(context, Login(store));
-              if (!mounted || !store.signedIn) return;
-            }
-            if (!mounted) return;
-            setState(() => selected = i);
-            if (i == 1 || i == 2) await perform(context, store.refresh);
-          },
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              label: 'Shop',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.favorite_outline),
-              label: 'Saved',
-            ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: store.count > 0,
-                label: Text('${store.count}'),
-                child: const Icon(Icons.shopping_bag_outlined),
+        bottomNavigationBar: store.preview
+            ? null
+            : NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: (i) async {
+                  if (i != 0 && !store.signedIn) {
+                    await panel(context, Login(store));
+                    if (!mounted || !store.signedIn) return;
+                  }
+                  if (!mounted) return;
+                  setState(() => selected = i);
+                  if (i == 1 || i == 2) await perform(context, store.refresh);
+                },
+                destinations: [
+                  const NavigationDestination(
+                    icon: Icon(Icons.storefront_outlined),
+                    label: 'Shop',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.favorite_outline),
+                    label: 'Saved',
+                  ),
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: store.count > 0,
+                      label: Text('${store.count}'),
+                      child: const Icon(Icons.shopping_bag_outlined),
+                    ),
+                    label: 'Cart',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.receipt_long_outlined),
+                    label: 'Orders',
+                  ),
+                ],
               ),
-              label: 'Cart',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              label: 'Orders',
-            ),
-          ],
-        ),
       );
     },
   );

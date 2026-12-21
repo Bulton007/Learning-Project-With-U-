@@ -29,6 +29,13 @@ If Vite is already running and reports `ECONNREFUSED 127.0.0.1:8090`, run
 See the [local setup guide](docker/README.md) for troubleshooting and the
 [service map](backend/README.md) for process and database boundaries.
 
+## Flutter app
+
+Open [mobile/bytebay](mobile/bytebay/) in Android Studio. On Windows,
+double-click [build-apk.cmd](mobile/build-apk.cmd) to build the release APK
+and open its folder. See the [Android preview guide](mobile/README.md) for
+the downloadable package, offline catalog and live connection settings.
+
 ## Checkout
 
 Use the [shop](http://127.0.0.1:5173/shop) to add available items, sign in and

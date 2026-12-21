@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/network/api.dart';
+import '../core/network/preview.dart';
 
 class Store extends ChangeNotifier {
   final Transport api;
@@ -9,6 +10,7 @@ class Store extends ChangeNotifier {
   RowData? profile;
   List<RowData> cart = [], saved = [];
   bool busy = false, listsReady = false;
+  bool get preview => api is PreviewCatalog;
   bool get signedIn => _token != null;
   int revision = 0;
   int _generation = 0;

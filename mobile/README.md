@@ -1,5 +1,59 @@
 # ByteBay for Android and iOS
 
+Open [bytebay](bytebay/) in Android Studio or VS Code. It contains the Flutter
+project, Android and iOS runners, app icons, bundled assets and widget tests.
+The project uses Flutter 3.50.3 stable.
+
+## Install the Android preview
+
+Open the latest successful [ByteBay mobile workflow](https://github.com/Bulton007/Learning-Project-With-U-/actions/workflows/mobile.yml)
+for this branch. Download **ByteBay-Android-Release**, extract the ZIP and
+install **app-release.apk**. The ZIP also contains a SHA-256 checksum.
+Use **Explore offline** to browse 12 examples, filter by stock and try the 3D
+tools. Preview mode uses local images. It never takes orders or payments.
+
+Use **Store setup** to switch to a trusted HTTPS ByteBay gateway. Enter only
+the origin, for example `https://shop.example.com`. The app checks the public
+catalog before remembering that address. It never saves a password or token.
+Sign out to change stores. Release builds do not allow HTTP.
+
+## Build an APK on Windows
+
+With Flutter and the Android toolchain installed, double-click
+[build-apk.cmd](build-apk.cmd). File Explorer selects the new APK after a
+successful build. Alternatively, from the repository root run
+
+```powershell
+cd mobile/bytebay
+flutter pub get --enforce-lockfile
+flutter build apk --release --no-pub
+```
+
+The output is `mobile/bytebay/build/app/outputs/flutter-apk/app-release.apk`.
+Build outputs stay outside Git. The workflow can also be started manually
+from GitHub Actions after it is on the default branch.
+
+### Signing
+
+The default release-mode app is **ByteBay Preview** with ID
+`com.bytebay.bytebay.preview`. A preview certificate is created under
+`%USERPROFILE%\.bytebay` on Windows or `~/.bytebay` on macOS and Linux.
+Keep this private directory to install updates built on the same machine.
+Each GitHub-hosted build uses a fresh preview key. To switch between
+certificates, uninstall the previous preview first. This clears saved
+preview data, including local designs.
+
+For production, use your own Android signing key and create the ignored
+`mobile/bytebay/android/key.properties` with `storeFile`, `storePassword`,
+`keyAlias` and `keyPassword`. Use an absolute keystore path with forward
+slashes on Windows. This selects `com.bytebay.bytebay` and your certificate.
+Keep the signing files out of the repository and pin your real gateway with
+`flutter build apk --release --dart-define=API_ORIGIN=https://shop.example.com`
+after replacing the example. Never publish a preview build to the Play Store.
+
+## Features
+
+
 The Flutter client uses the [Spring Boot contract](../api/README.md). Browse
 and search without signing in. Open a product to see stock, specs, wishlist
 and cart controls. The Orders tab shows shipment status, tracking and
@@ -57,13 +111,13 @@ Desktop running, execute these commands in PowerShell from the repository root.
 ```powershell
 npm ci
 npm run dev:up
-cd mobile
+cd mobile/bytebay
 flutter pub get
 flutter devices
 flutter run
 ```
 
-If the API is already running, start at `cd mobile`. If several devices are
+If the API is already running, start at `cd mobile/bytebay`. If several devices are
 listed, use `flutter run -d` followed by the emulator ID. The Android emulator
 uses the host loopback alias `10.0.2.2`. On macOS an iOS Simulator uses
 `127.0.0.1` and requires Xcode. A new store can be empty until a seller lists
@@ -78,7 +132,7 @@ without a path. Replace the example below with your development server.
 flutter run --dart-define=API_ORIGIN=https://shop.example.com
 ```
 
-Release mode requires an HTTPS origin. Android only allows the local HTTP
+Live release connections require an HTTPS origin. Android only allows the local HTTP
 exceptions in debug. The client adds `/api/v1/` and sends a bearer token on
 private operations. Tokens stay in memory and a new process needs sign-in.
 The client never sends an account ID, prices or totals to checkout. If an
@@ -88,13 +142,15 @@ and production endpoints are intentionally outside this project.
 
 ## Tests
 
+Run these from the Flutter project directory.
+
 ```sh
 flutter analyze
 flutter test
 flutter build apk --debug
 ```
 
-The [mobile workflow](../.github/workflows/mobile.yml) runs these checks on
+The [mobile workflow](../.github/workflows/mobile.yml) also verifies the release signature and package identity on
 Linux. The debug APK is intended for an emulator with access to the local
 gateway. Widget tests use controlled responses and never place real orders.
 The renderer uses Flutter canvas geometry. Android and iOS share the Dart code.
