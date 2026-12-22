@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    "AUTH_DATA_KEY=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "AUTH_SQL_USER=test", "AUTH_SQL_PASSWORD=test",
     "COMMERCE_SECRET=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 })
@@ -75,7 +76,7 @@ class AuthenticationTest {
         assertTrue(hash.startsWith("$argon2id$"));
         when(store.allow(any(), anyInt())).thenReturn(true);
         when(store.login(EMAIL)).thenReturn(Optional.of(new AuthStore.Login(id, hash)));
-        when(store.issue(eq(id), any(), eq(1800))).thenReturn(true);
+        when(store.issue(eq(id), any(), eq(1800), eq(hash))).thenReturn(true);
         String body = """
             {"email":"BUYER@example.test","password":"test phrase only for unit tests"}
             """;
@@ -87,8 +88,8 @@ class AuthenticationTest {
         String token = login.body().split("\"accessToken\":\"")[1].split("\"")[0];
         assertEquals(43, token.length());
         byte[] digest = AuthService.digest(token);
-        verify(store).issue(id, digest, 1800);
-        when(store.resolve(digest)).thenReturn(Optional.of(new AuthStore.Account(id, EMAIL, "Buyer")));
+        verify(store).issue(id, digest, 1800, hash);
+        when(store.resolve(digest)).thenReturn(Optional.of(new AuthStore.Account(id, EMAIL, "Buyer", true, false, false, false)));
         var profile = send("auth/me", null, token);
         assertEquals(200, profile.statusCode());
         assertTrue(profile.body().contains(EMAIL));
@@ -98,11 +99,35 @@ class AuthenticationTest {
     }
 
     @Test
+    void protectedRoutesCheckMailboxAndFactorBeforeCallingCommerce() throws Exception {
+        String token = "b".repeat(43);
+        UUID id = UUID.randomUUID();
+        String path = "sellers/" + id + "/inventory";
+        when(store.resolve(any())).thenReturn(Optional.of(new AuthStore.Account(id, EMAIL, "Buyer", false, false, false, false)));
+        assertEquals(403, send("orders", null, token).statusCode());
+        assertEquals(403, send(path, null, token).statusCode());
+        when(store.resolve(any())).thenReturn(Optional.of(new AuthStore.Account(id, EMAIL, "Buyer", true, true, true, false)));
+        assertEquals(403, send(path, null, token).statusCode());
+        assertEquals(403, send("sellers/" + id + "/payments", null, token).statusCode());
+        assertEquals(401, send("auth/mfa/setup", "{}", null).statusCode());
+        assertEquals(400, send("auth/mfa/confirm", "{\"code\":\"12345\"}", token).statusCode());
+        assertEquals(400, send("auth/reset", "{\"email\":\"test@example.test\",\"code\":\"00000000\",\"password\":\"short\"}", null).statusCode());
+    }
+
+    @Test
+    void authenticatorInteroperabilityAndExpiredCode() {
+        byte[] testSeed = "12345678901234567890".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        assertEquals(1, SecurityFlow.match(testSeed, "287082", java.time.Instant.ofEpochSecond(59)));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> SecurityFlow.match(testSeed, "287082", java.time.Instant.ofEpochSecond(180)));
+    }
+
+    @Test
     void browserSessionRequiresClientHeaderAndUsesSecureCookie() throws Exception {
         UUID id = UUID.randomUUID();
         when(store.allow(any(), anyInt())).thenReturn(true);
         when(store.login(EMAIL)).thenReturn(Optional.of(new AuthStore.Login(id, encoder.encode(PASSWORD))));
-        when(store.issue(eq(id), any(), anyInt())).thenReturn(true);
+        when(store.issue(eq(id), any(), anyInt(), anyString())).thenReturn(true);
         String body = """
             {"email":"buyer@example.test","password":"test phrase only for unit tests"}
             """;
@@ -122,7 +147,7 @@ class AuthenticationTest {
         }
         String pair = cookie.split(";")[0];
         byte[] digest = AuthService.digest(pair.split("=")[1]);
-        when(store.resolve(digest)).thenReturn(Optional.of(new AuthStore.Account(id, EMAIL, "Buyer")));
+        when(store.resolve(digest)).thenReturn(Optional.of(new AuthStore.Account(id, EMAIL, "Buyer", true, false, false, false)));
         var me = HttpRequest.newBuilder(URI.create(base + "me")).header("Cookie", pair);
         assertEquals(401, http.send(me.build(), HttpResponse.BodyHandlers.discarding()).statusCode());
         me.setHeader("X-ByteBay-Client", "admin");

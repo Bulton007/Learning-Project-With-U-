@@ -59,13 +59,18 @@ class AuthController {
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, browser.cookie(name, token).toString()).build();
     }
 
-    record Profile(String sub, String displayName, String email, List<AuthStore.Seller> inventorySellers) {}
+    record Profile(String sub, String displayName, String email, List<AuthStore.Seller> inventorySellers,
+                   boolean emailVerified, boolean mailboxFresh, boolean staff, boolean mfaEnrolled, boolean mfaVerified) {}
 
     @GetMapping("/me")
     Profile profile(BearerTokenAuthentication session) {
         var attributes = session.getTokenAttributes();
+        boolean verified = Boolean.TRUE.equals(attributes.get("verified"));
+        boolean elevated = Boolean.TRUE.equals(attributes.get("elevated"));
+        List<AuthStore.Seller> sellers = verified ? auth.inventorySellers(session.getName()) : List.of();
         return new Profile(session.getName(), (String) attributes.get("displayName"),
-            (String) attributes.get("email"), auth.inventorySellers(session.getName()));
+            (String) attributes.get("email"), elevated ? sellers : List.of(), verified,
+            Boolean.TRUE.equals(attributes.get("fresh")), !sellers.isEmpty(), Boolean.TRUE.equals(attributes.get("enrolled")), elevated);
     }
 
     @PostMapping("/logout")

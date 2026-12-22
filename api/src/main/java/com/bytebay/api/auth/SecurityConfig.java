@@ -32,8 +32,10 @@ class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/ready", "/api/v1/catalog", "/api/v1/catalog/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
-                                 "/api/v1/auth/browser").permitAll()
-                .requestMatchers("/api/v1/**").authenticated()
+                                 "/api/v1/auth/browser", "/api/v1/auth/forgot", "/api/v1/auth/reset").permitAll()
+                .requestMatchers("/api/v1/auth/**").authenticated()
+                .requestMatchers("/api/v1/sellers", "/api/v1/sellers/**").hasAuthority("STAFF_MFA")
+                .requestMatchers("/api/v1/**").hasAuthority("VERIFIED")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(o -> o.bearerTokenResolver(browser).opaqueToken(t -> t.introspector(sessions)))
             .build();

@@ -29,6 +29,18 @@ If Vite is already running and reports `ECONNREFUSED 127.0.0.1:8090`, run
 See the [local setup guide](docker/README.md) for troubleshooting and the
 [service map](backend/README.md) for process and database boundaries.
 
+## Verify your account
+
+The standard launcher applies migration 018 and starts a local [test inbox](http://127.0.0.1:8025).
+Sign in and choose **Send email code**. Enter the eight digits from the inbox.
+Existing accounts also verify once after upgrading. To reset a password choose
+**Forgot password?** at sign-in. Local email stays on the development machine.
+
+Staff also pair an authenticator app on the admin site. Save the one-time
+recovery key privately. Use **Use recovery key** if you lose your phone.
+A password reset closes existing sessions and keeps the authenticator enabled.
+See [account security](api/README.md#account-security) for live mail setup and recovery.
+
 ## Flutter app
 
 Open [mobile/bytebay](mobile/bytebay/) in Android Studio. On Windows,
@@ -117,5 +129,4 @@ Database checks use their own temporary database. They do not require starting t
 
 ## Next development steps
 
-1. Add email verification, account recovery and multi-factor authentication for staff.
-2. Add courier integrations and capacity limits for delivery windows.
+1. Add courier integrations and capacity limits for delivery windows.

@@ -124,6 +124,145 @@ paths:
           description: Rate limit reached
         '503':
           description: Authentication unavailable
+  /auth/forgot:
+    post:
+      operationId: requestPasswordReset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 320 }
+      responses:
+        '204': { description: Request accepted regardless of whether an account exists }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { description: Retry after one minute }
+        '503': { $ref: '#/components/responses/Error503' }
+  /auth/reset:
+    post:
+      operationId: completePasswordReset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, code, password]
+              properties:
+                email: { type: string, format: email, maxLength: 320 }
+                code: { type: string, pattern: '^[0-9]{8}$' }
+                password: { type: string, minLength: 15, maxLength: 128, writeOnly: true }
+      responses:
+        '204': { description: Completed }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { description: Retry after one minute }
+        '503': { $ref: '#/components/responses/Error503' }
+  /auth/email/send:
+    post:
+      operationId: sendVerification
+      responses:
+        '204': { description: Completed }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { description: Retry after one minute }
+        '503': { $ref: '#/components/responses/Error503' }
+  /auth/email/verify:
+    post:
+      operationId: verifyMailbox
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{8}$' }
+      responses:
+        '204': { description: Completed }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { description: Retry after one minute }
+        '503': { $ref: '#/components/responses/Error503' }
+  /auth/mfa/setup:
+    post:
+      operationId: startAuthenticator
+      responses:
+        '200':
+          description: Time-limited authenticator pairing secret
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secret: { type: string, nullable: false }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { description: Retry after one minute }
+        '503': { $ref: '#/components/responses/Error503' }
+  /auth/mfa/confirm:
+    post:
+      operationId: confirmAuthenticator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Rotated session with one-time recovery key on first enrollment. Browser clients receive a cookie instead of a token in JSON.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string, nullable: true }
+                  recoveryKey: { type: string, nullable: true }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { description: Retry after one minute }
+        '503': { $ref: '#/components/responses/Error503' }
+  /auth/mfa/recover:
+    post:
+      operationId: recoverAuthenticator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9a-fA-F]{32}$' }
+      responses:
+        '204': { description: Completed }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '429': { description: Retry after one minute }
+        '503': { $ref: '#/components/responses/Error503' }
   /auth/me:
     get:
       operationId: profile
@@ -135,6 +274,11 @@ paths:
               schema:
                 type: object
                 properties:
+                  emailVerified: { type: boolean }
+                  mailboxFresh: { type: boolean }
+                  staff: { type: boolean }
+                  mfaEnrolled: { type: boolean }
+                  mfaVerified: { type: boolean }
                   inventorySellers:
                     type: array
                     items:

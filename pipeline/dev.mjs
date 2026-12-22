@@ -7,7 +7,7 @@ const setup = spawnSync(process.execPath, ['backend/services/commerce/db/local.j
 if (setup.status !== 0) process.exit(setup.status ?? 1)
 
 for (const key of Object.keys(process.env)) {
-  if (key.startsWith('BAKONG_')) delete process.env[key]
+  if (key.startsWith('BAKONG_') || key.startsWith('MAIL_') || key === 'AUTH_DATA_KEY') delete process.env[key]
 }
 const servers = []
 try {

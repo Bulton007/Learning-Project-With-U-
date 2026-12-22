@@ -1,6 +1,7 @@
 import { Session } from '../dashboard/reads'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { LoaderCircle, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react'
+import SecurityGate from './SecurityGate'
 import AccountForm from './AccountForm'
 import { authRequest, messageFor } from './client'
 import '@fontsource-variable/manrope'
@@ -51,6 +52,7 @@ export default function AccountApp({ client, Dashboard, Storefront }) {
   const resume = useRef(null)
   const [profile, setProfile] = useState(undefined)
   const [error, setError] = useState('')
+  const [backup, setBackup] = useState(null)
   const [busy, setBusy] = useState(false)
   const version = useRef(0)
   const navigate = useCallback((next, replace = false) => {
@@ -121,6 +123,7 @@ export default function AccountApp({ client, Dashboard, Storefront }) {
 
   async function logout() {
     resume.current = null
+    setBackup(null)
     version.current++
     setBusy(true)
     setError('')
@@ -141,6 +144,18 @@ export default function AccountApp({ client, Dashboard, Storefront }) {
     resume.current = null
     navigate('/shop')
   }}>Shop</button>
+  if (profile && (profile.emailVerified === false || (admin && profile.staff && !profile.mfaVerified) || backup?.sub === profile.sub)) {
+    return <main className="account-shell">
+      <Hardware admin={admin}/>
+      <div className="account-content">
+        <header><Brand/>{theme}</header>
+        <SecurityGate client={client} profile={profile} key={profile.sub}
+          refresh={() => check(true)} logout={logout} sessionError={error}
+          backup={backup?.sub === profile.sub ? backup.key : null}
+          saveBackup={key => setBackup(key ? { sub: profile.sub, key } : null)}/>
+      </div>
+    </main>
+  }
   if (shopping && profile !== undefined) return (
     <Session.Provider value={{ client, profile, check }}>
       <Storefront key={profile?.sub || 'guest'} brand={<Brand/>} theme={theme}

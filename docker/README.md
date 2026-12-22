@@ -23,8 +23,11 @@ repository. Keep the file private. Keep it with the database volume when
 moving or backing up the setup. Losing the file does not reset the SQL login.
 
 The launcher builds the two local images and runs five independent containers
-using [services.yaml](services.yaml). Only the gateway publishes an application
-port. You do not need a local JDK, Maven, SQL installation or a hand-written
+using [services.yaml](services.yaml). It also starts Mailpit on loopback for
+development email. Open http://127.0.0.1:8025 for codes. SMTP listens on
+127.0.0.1:1025. Anyone with local access to this inbox can read all test messages.
+Keep it private and never use it with real accounts or publish either port.
+The local identity data key is derived from the private installer credentials. You do not need a local JDK, Maven, SQL installation or a hand-written
 `.env` for this workflow. Use `npm run dev` again after pulling backend changes.
 Vite watches UI changes at 127.0.0.1 on ports 5173 and 5174.
 

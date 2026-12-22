@@ -7,6 +7,8 @@ class Store extends ChangeNotifier {
   final Transport api;
   Store(this.api);
   String? _token;
+  String? _verification;
+  bool get needsVerification => _verification != null;
   RowData? profile;
   List<RowData> cart = [], saved = [];
   bool busy = false, listsReady = false;
@@ -24,6 +26,7 @@ class Store extends ChangeNotifier {
   void _forget() {
     _generation++;
     _token = null;
+    _verification = null;
     profile = null;
     cart = [];
     saved = [];
@@ -61,6 +64,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> login(String email, String password, {String? name}) async {
+    _verification = null;
     final credentials = {'email': email.trim(), 'password': password};
     if (name != null)
       await api.request(
@@ -75,6 +79,41 @@ class Store extends ChangeNotifier {
     );
     final token = result['accessToken'] as String;
     final person = await api.request('auth/me', token: token) as RowData;
+    if (person['emailVerified'] == false) {
+      _verification = token;
+      return;
+    }
+    await _activate(token, person);
+  }
+
+  void cancelVerification() {
+    final token = _verification;
+    _verification = null;
+    if (token != null) {
+      api
+          .request('auth/logout', method: 'POST', token: token)
+          .catchError((_) => null);
+    }
+  }
+
+  Future<void> verifyEmail([String? code]) async {
+    final token = _verification;
+    if (token == null) throw const ApiError(401);
+    await api.request(
+      code == null ? 'auth/email/send' : 'auth/email/verify',
+      method: 'POST',
+      token: token,
+      body: code == null ? {} : {'code': code},
+    );
+    if (code == null) return;
+    final person = await api.request('auth/me', token: token) as RowData;
+    if (token != _verification || person['emailVerified'] != true)
+      throw const ApiError(401);
+    _verification = null;
+    await _activate(token, person);
+  }
+
+  Future<void> _activate(String token, RowData person) async {
     _token = token;
     profile = person;
     notifyListeners();

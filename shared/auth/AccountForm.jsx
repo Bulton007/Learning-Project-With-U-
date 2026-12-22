@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react'
 import { authRequest, messageFor } from './client'
 
-function Field({ label, icon: Icon, children, ...props }) {
+export function Field({ label, icon: Icon, children, ...props }) {
   return (
     <div className="account-field">
       <label htmlFor={props.name}>{label}</label>
@@ -17,11 +17,18 @@ function Field({ label, icon: Icon, children, ...props }) {
 
 export default function AccountForm({ client, register, navigate, onLogin, sessionError, clearSessionError }) {
   const admin = client === 'admin'
+  const [recover, setRecover] = useState(false)
   const [show, setShow] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [email, setEmail] = useState('')
+
+  if (recover && !register) return <PasswordReset client={client} email={email} setEmail={setEmail} back={done => {
+    setRecover(false)
+    setError('')
+    setNotice(done ? 'Password updated. Sign in with your new password.' : '')
+  }}/>
 
   function switchPage(event) {
     event.preventDefault()
@@ -100,9 +107,63 @@ export default function AccountForm({ client, register, navigate, onLogin, sessi
             : <>{register ? 'Create account' : 'Sign in'}<ArrowRight size={19}/></>}
         </button>
       </form>
+      {!register && <button className="account-link" type="button" disabled={pending}
+        onClick={() => { clearSessionError(); setShow(false); setRecover(true) }}>Forgot password?</button>}
       <p className="account-switch">{register ? 'Already have an account?' : 'New to ByteBay?'}{' '}
         <a href={register ? '/login' : '/register'} onClick={switchPage}>{register ? 'Sign in' : 'Create account'}</a>
       </p>
     </div>
   )
+}
+
+function PasswordReset({ client, email, setEmail, back }) {
+  const [sent, setSent] = useState(false)
+  const [pending, wait] = useState(false)
+  const [error, report] = useState('')
+  const [notice, notify] = useState('')
+  async function request(path, body) {
+    if (pending) return
+    wait(true)
+    report('')
+    notify('')
+    try {
+      await authRequest(client, path, body)
+      if (path === 'reset') return back(true)
+      setSent(true)
+      notify('If the account is eligible, a code is on its way. It expires in 10 minutes.')
+    } catch (err) {
+      report(err.status === 400 && sent ? 'Check the code and new password. Request a new code if yours expired.' : messageFor(err))
+    } finally { wait(false) }
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    if (!sent) return request('forgot', { email: email.trim() })
+    const data = new FormData(event.currentTarget)
+    const password = data.get('password')
+    if (!password.trim() || password !== data.get('confirmation')) return report('Enter matching passwords.')
+    request('reset', { email: email.trim(), code: data.get('code'), password })
+  }
+  return <div className="account-form">
+    <div className="account-eyebrow"><LockKeyhole size={16}/>Account recovery</div>
+    <h1>{sent ? 'Reset password' : 'Forgot password?'}</h1>
+    <p>{sent ? 'Check the inbox for ' + email.trim() + '.' : 'Enter the email you use to sign in to ByteBay.'}</p>
+    <form onSubmit={submit} key={String(sent)}>
+      {sent ? <>
+        <Field name="code" label="Email code" icon={Mail} pattern="[0-9]{8}" inputMode="numeric"
+          placeholder="8 digits" maxLength={8} autoComplete="one-time-code"/>
+        <Field name="password" label="New password" type="password" icon={LockKeyhole}
+          autoComplete="new-password" minLength={15} maxLength={128} placeholder="At least 15 characters"/>
+        <Field name="confirmation" label="Confirm new password" type="password" icon={LockKeyhole}
+          autoComplete="new-password" minLength={15} maxLength={128}/>
+        <small>Changing your password signs you out on all devices.</small>
+      </> : <Field name="email" label="Email address" icon={Mail} type="email" maxLength={320}
+        autoComplete="username" value={email} onChange={event => setEmail(event.target.value)}/>}
+      {notice && <p className="account-notice" role="status">{notice}</p>}
+      {error && <p className="account-error" role="alert">{error}</p>}
+      <button className="account-primary" disabled={pending}>{pending ? 'Please wait…' : sent ? 'Reset password' : 'Send reset code'}</button>
+    </form>
+    {sent && <button className="account-link" disabled={pending} onClick={() => request('forgot', { email: email.trim() })}>Resend code</button>}
+    <button className="account-link" disabled={pending} onClick={() => back(false)}>Back to sign in</button>
+  </div>
 }

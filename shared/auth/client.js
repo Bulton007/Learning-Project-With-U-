@@ -14,6 +14,7 @@ export async function authRequest(client, action, data) {
     signal: AbortSignal.timeout(12000),
   })
   if (!response.ok) throw Object.assign(new Error('Account request failed'), { status: response.status })
+  if (['mfa/setup', 'mfa/confirm'].includes(action)) return response.json()
   if (action !== 'me') {
     if (response.status !== 204) throw new Error('Unexpected response')
     return

@@ -51,6 +51,13 @@ Keep the signing files out of the repository and pin your real gateway with
 `flutter build apk --release --dart-define=API_ORIGIN=https://shop.example.com`
 after replacing the example. Never publish a preview build to the Play Store.
 
+## Account access
+
+On a connected store, sign in and verify your address with the eight-digit email
+code before the app loads private lists. Use **Forgot password?** to request a reset
+code. Resetting closes existing sessions. Development messages appear on the
+computer running ByteBay at http://127.0.0.1:8025. Staff MFA lives in the admin portal.
+
 ## Features
 
 

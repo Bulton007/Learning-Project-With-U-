@@ -1,3 +1,4 @@
+import { verifyEmail } from './account-security.js'
 import { payments } from './payments.js'
 import { sellerOrders } from './seller-orders.js'
 import { checkout } from './checkout.js'
@@ -8,6 +9,7 @@ export async function storefront(call, query, token, ids) {
   const otherUser = { email: 'another-customer@example.test', password: randomBytes(25).toString('hex') }
   await call('/auth/register', 204, null, { ...otherUser, displayName: 'Second shopper' })
   const { accessToken: second } = await call('/auth/login', 200, null, otherUser)
+  await verifyEmail(call, second, otherUser.email)
   const put = (path, data, status = 200) => call(path, status, token, data, null, 'PUT')
   const remove = (path, status = 200) => call(path, status, token, null, null, 'DELETE')
   await call('/cart', 401)

@@ -1,7 +1,7 @@
 // Private, loopback-only development stack. Never reset an existing SQL volume.
 import { spawn, spawnSync } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
@@ -52,8 +52,13 @@ function composeEnv(profile) {
   return { ...dockerEnv, ACCEPT_EULA: 'Y', SQL_PASSWORD: profile.installer, REDIS_PASSWORD: profile.redis }
 }
 
+// Reuse a domain-separated local encryption key across restarts and upgrades.
+function dataKey(profile) {
+  return createHmac('sha256', profile.installer).update('bytebay:auth:data:v1').digest('hex')
+}
+
 function stackEnv(profile) {
-  const env = { ...composeEnv(profile), AUTH_SQL_PASSWORD: profile.auth }
+  const env = { ...composeEnv(profile), AUTH_SQL_PASSWORD: profile.auth, AUTH_DATA_KEY: dataKey(profile) }
   for (const [name, value] of Object.entries(servicePasswords(profile))) {
     env[name.toUpperCase() + '_SQL_PASSWORD'] = value
   }
@@ -116,6 +121,8 @@ async function setup() {
 
 async function up() {
   const env = stackEnv(await setup())
+  run('docker', [...stack, 'up', '-d', 'mailpit'], env)
+  console.log('Local email inbox for verification and recovery at http://127.0.0.1:8025')
   run('docker', [...stack, 'build', 'identity', 'inventory'], env)
   run('docker', [...stack, 'up', '-d', '--no-build', '--pull', 'never', '--no-deps',
     'identity', 'inventory', 'catalog', 'orders', 'gateway'], env)
@@ -143,6 +150,10 @@ async function services(profile) {
   run('java', ['-version'], process.env, true)
   const env = { ...process.env, ...connection, COMMERCE_PORT: '8091', COMMERCE_SECRET: randomBytes(32).toString('hex') }
   for (const key of ['SQL_USER','SQL_PASSWORD','AUTH_SQL_USER','AUTH_SQL_PASSWORD','REDIS_PASSWORD']) delete env[key]
+  if (!process.env.MAIL_HOST) {
+    run('docker', [...stack, 'up', '-d', 'mailpit'], stackEnv(profile))
+    console.log('Local email inbox at http://127.0.0.1:8025')
+  }
   const children = []
   const stop = () => { for (const child of children) if (child.exitCode === null) child.kill() }
   function start(command, args, settings) {
@@ -159,6 +170,8 @@ async function services(profile) {
   })
   for (const key of Object.keys(env)) if (key.startsWith('BAKONG_')) delete env[key]
   start('java', ['-jar', jar], {
+    AUTH_DATA_KEY: dataKey(profile),
+    ...(!process.env.MAIL_HOST && { MAIL_LOCAL: 'true', MAIL_HOST: '127.0.0.1', MAIL_PORT: '1025', MAIL_FROM: 'accounts@bytebay.test' }),
     AUTH_SQL_USER: 'bb_auth', AUTH_SQL_PASSWORD: profile.auth, API_BIND: '127.0.0.1',
     API_PORT: '8090', BROWSER_COOKIE_SECURE: 'false',
   })
