@@ -1,3 +1,4 @@
+import Returns from './Returns'
 import DeliveryWindow, { WindowStatus } from '../../../../shared/dashboard/DeliveryWindow'
 import { canSchedule } from '../../../../shared/dashboard/deliveryWindows'
 import { useContext, useState } from 'react'
@@ -42,6 +43,7 @@ function Ticket({ order, schedule }) {
       <MapPin size={18} className="shrink-0 text-brand"/>
       <div><b>{order.recipient}</b> · {order.phone}<p>{order.address}, {order.city}</p></div>
     </div>}
+    {order.item_returns && <p>Manage this shipment in Item returns.</p>}
     <WindowStatus shipment={order}/>
     {schedule && canSchedule(order) && <button type="button" className="dash-action justify-center" onClick={schedule}>
       {order.requested_day ? 'Review time request' : order.confirmed_day ? 'Change delivery time' : 'Set delivery time'}
@@ -74,7 +76,7 @@ function OrderDialog({ id, base, seller, done, close }) {
   const path = 'orders/' + id
   const read = useRead(base + path)
   const order = read.rows?.[0]
-  const step = flow[order?.stage]
+  const step = order?.item_returns ? null : flow[order?.stage]
   const [editing, edit] = useState(false)
   const [busy, setBusy] = useState(false)
   if (editing && canSchedule(order)) return <Details title="Delivery schedule" close={close} busy={busy}>
@@ -115,6 +117,12 @@ function OrderDialog({ id, base, seller, done, close }) {
 }
 
 export default function Orders({ base, seller }) {
+  const [returns, show] = useState(false)
+  return returns ? <Returns base={base} seller={seller} back={() => show(false)}/> :
+    <OrderList base={base} seller={seller} openReturns={() => show(true)}/>
+}
+
+function OrderList({ base, seller, openReturns }) {
   const { check } = useContext(Session)
   const [schedule, setSchedule] = useState('all')
   const [stage, setStage] = useState('All')
@@ -132,7 +140,8 @@ export default function Orders({ base, seller }) {
   }
   return <section className="mt-6">
     <div className="op-heading mb-4">
-      <h2 className="text-2xl">Customer orders</h2><Refresh time={orders.time}/>
+      <h2 className="text-2xl">Customer orders</h2>
+      <button className="dash-action" onClick={openReturns}>Item returns</button><Refresh time={orders.time}/>
     </div>
     <Summary summary={summary} choose={value => { setSearch(''); setSchedule('all'); filter(value) }}/>
     <div className="mt-6 rounded-3xl border border-line bg-panel p-4 sm:p-6">

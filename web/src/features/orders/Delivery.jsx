@@ -1,3 +1,4 @@
+import ReturnItems from './ReturnItems'
 import DeliveryWindow, { WindowStatus } from '../../../../shared/dashboard/DeliveryWindow'
 import { canSchedule } from '../../../../shared/dashboard/deliveryWindows'
 import { BakongPayment } from '../../../../shared/dashboard/Payments'
@@ -62,6 +63,8 @@ export default function Delivery({ id, busy, setBusy }) {
           {shipment.requested_day || shipment.confirmed_day ? 'Request another time' : 'Request delivery time'}
         </button>)}
     </div>)}
+    {!voided && info.shipments?.some(s => ['Collected', 'Delivered (QR)'].includes(s.stage)) &&
+      <ReturnItems id={id} busy={busy} setBusy={setBusy}/>}
     {message && <p role="alert" className="text-alert">{message}</p>}
     {info.can_cancel && !editing && !voided && (confirm ? <>
       <p>Cancel the entire order and release all reserved items?</p>

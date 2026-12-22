@@ -43,6 +43,7 @@ final class CommerceClient {
             case "/internal/catalog", "/internal/catalog-options", "/internal/shopping-list",
                  "/internal/shopping-item", "/internal/saved-items" -> catalog;
             case "/internal/customer-insights", "/internal/customer-notices", "/internal/orders", "/internal/seller-orders", "/internal/seller-order-action",
+                 "/internal/return-lines", "/internal/request-return", "/internal/return-queue", "/internal/process-return",
                  "/internal/delivery-window", "/internal/checkout", "/internal/delivery", "/internal/payments", "/internal/payment-check" -> orders;
             case "/internal/stock-insights", "/internal/stock-notices", "/internal/inventory", "/internal/administration", "/internal/command",
                  "/internal/stock-summary", "/internal/incoming" -> inventory;

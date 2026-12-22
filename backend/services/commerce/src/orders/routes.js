@@ -1,4 +1,8 @@
 export const ordersRoutes = store => ({
+  '/internal/return-lines': input => store.returnLines(input),
+  '/internal/request-return': input => store.requestReturn(input),
+  '/internal/return-queue': input => store.returnQueue(input),
+  '/internal/process-return': input => store.processReturn(input),
   '/internal/customer-insights': input => store.customerInsights(input),
   '/internal/customer-notices': input => store.customerNotices(input),
   '/internal/payments': input => store.history(input),

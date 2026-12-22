@@ -61,6 +61,26 @@ to confirm a request or set another time. Customers receive an in-app update
 when a time is confirmed. Dispatch closes unanswered requests. Confirmed times
 stay visible with tracking. Schedule changes never alter stock or payment amounts.
 
+## Item returns and refund records
+
+Restart the standard launcher to apply migration 017 and run the updated services together.
+In a connected web or Flutter account, open a delivered, paid shipment under Orders
+and select **Return item**. Choose a quantity and describe the problem. The estimate
+uses the original item price in KHR and excludes delivery. Arrange handoff with the
+seller separately. Offline preview has no live orders.
+
+In admin, open **Orders → Item returns**. Filter by stage or search by order reference
+or SKU. Fulfillment staff and managers can receive goods into inspection hold.
+Managers can decline a request with a customer-visible reply, or inspect received
+units and release them for sale or keep them on hold for manual disposition.
+A shipment with an active or completed item return cannot also use the whole-shipment flow.
+
+For a live order, pay the customer separately before recording the exact merchandise
+amount and a unique payout reference. ByteBay records the refund without initiating
+or verifying the payout. Never pay out a sandbox order. Payment history keeps the
+original charge and shows recorded refunds and net amounts. Spending adjusts on the
+original order date. No automatic return deadline is configured.
+
 ## Dashboards and notifications
 
 On the web,
@@ -97,6 +117,5 @@ Database checks use their own temporary database. They do not require starting t
 
 ## Next development steps
 
-1. Support item-level returns and refunds across seller shipments.
-2. Add email verification, account recovery and multi-factor authentication for staff.
-3. Add courier integrations and capacity limits for delivery windows.
+1. Add email verification, account recovery and multi-factor authentication for staff.
+2. Add courier integrations and capacity limits for delivery windows.

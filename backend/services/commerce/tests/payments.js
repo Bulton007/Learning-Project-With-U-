@@ -1,3 +1,4 @@
+import { returns } from './returns.js'
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 
@@ -94,6 +95,7 @@ export async function payments(call, query, staff, buyer) {
   const read = { ids: [review.notice_key] }
   assert.equal((await call('/notifications/read', 200, staff, read)).acknowledged, 0)
   assert.equal((await call('/notifications/read', 200, buyer, read)).acknowledged, 1)
+  await returns(call, query, staff, buyer, sku, order, spending)
   await query(`DELETE FROM commerce.seller_roles WHERE seller_id='${sku.seller_id}' AND account_id=(
     SELECT id FROM commerce.accounts WHERE email='shopper@example.test')`)
 }
