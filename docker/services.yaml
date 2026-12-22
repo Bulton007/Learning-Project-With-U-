@@ -6,6 +6,12 @@ x-database: &database
   SQL_TRUST_LOCAL_CERT: "true"
 
 services:
+  mailpit:
+    image: axllent/mailpit:v1.27.0
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
   gateway:
     image: bytebay-local-api
     pull_policy: never
@@ -33,6 +39,11 @@ services:
       <<: *database
       SPRING_PROFILES_ACTIVE: identity
       API_BIND: 0.0.0.0
+      AUTH_DATA_KEY: ${AUTH_DATA_KEY:?}
+      MAIL_LOCAL: "true"
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_FROM: accounts@bytebay.test
       AUTH_SQL_USER: bb_auth
       AUTH_SQL_PASSWORD: ${AUTH_SQL_PASSWORD:?}
       IDENTITY_SECRET: ${IDENTITY_SECRET:?}

@@ -32,6 +32,8 @@ final class BrowserSessions implements BearerTokenResolver {
         String token = bearer.resolve(request);
         String name = cookieName(request);
         if (token != null || name == null || request.getRequestURI().equals("/api/v1/auth/browser")
+                || request.getRequestURI().equals("/api/v1/auth/forgot")
+                || request.getRequestURI().equals("/api/v1/auth/reset")
                 || request.getRequestURI().equals("/api/v1/auth/register")) return token;
         var cookie = WebUtils.getCookie(request, name);
         return cookie == null ? null : cookie.getValue();

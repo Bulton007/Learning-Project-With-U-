@@ -28,7 +28,10 @@ class IdentityEndpoint {
     record Token(String value) {
         @Override public String toString() { return "Token[redacted]"; }
     }
-    record Account(String sub, String email, String displayName) {}
+    @PostMapping("/security")
+    SecurityFlow.Result security(@RequestBody SecurityFlow.Command request) {
+        return service.security(request);
+    }
 
     private final AuthService service;
 
@@ -73,10 +76,12 @@ class IdentityEndpoint {
     }
 
     @PostMapping("/resolve")
-    Account resolve(@RequestBody Token token) {
+    AuthStore.Account resolve(@RequestBody Token token) {
         try {
             var account = service.introspect(token.value());
-            return new Account(account.getName(), account.getAttribute("email"), account.getAttribute("displayName"));
+            return new AuthStore.Account(UUID.fromString(account.getName()), account.getAttribute("email"),
+                account.getAttribute("displayName"), account.getAttribute("verified"), account.getAttribute("fresh"),
+                account.getAttribute("enrolled"), account.getAttribute("elevated"));
         } catch (BadOpaqueTokenException rejected) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }

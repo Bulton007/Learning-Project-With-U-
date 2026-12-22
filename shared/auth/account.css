@@ -181,3 +181,29 @@
 @media (max-width: 900px) {
   .account-content:has(.registering) { padding-top: 100px; }
 }
+
+.account-link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 6px 10px;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 750;
+}
+.account-link:hover { text-decoration: underline; }
+.account-secret {
+  display: block;
+  user-select: all;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--brand);
+  margin-top: 12px;
+  padding: 15px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  letter-spacing: .04em;
+}
+.account-qr { margin: 20px auto; border-radius: 12px; max-width: 100%; height: auto; }
+.account-form summary { text-align: center; font-weight: 700; color: var(--brand); font-size: 14px; }
+.account-form .account-code { letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+.account-code::placeholder { letter-spacing: normal; }

@@ -1,3 +1,4 @@
+import { phoneCode, readCode } from '../backend/services/commerce/tests/account-security.js'
 import { processOrder } from './seller-orders.mjs'
 import { guestShop } from './storefront.mjs'
 import { productImages, demoInventory } from './product-images-browser.mjs'
@@ -45,6 +46,10 @@ export async function browserAccounts(t, query) {
     await field.fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.waitForURL('**/dashboard')
+    await page.getByRole('button', { name: 'Send email code' }).click()
+    await page.getByLabel('Email code', { exact: true }).fill(await readCode(email))
+    await page.getByRole('button', { name: 'Verify email' }).click()
+    await page.getByRole('button', { name: 'Verify email' }).waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => document.cookie), '')
     assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true)
   }
@@ -93,6 +98,12 @@ export async function browserAccounts(t, query) {
       FROM commerce.purchase_orders po JOIN commerce.inventory_dashboard d ON d.warehouse_id=po.warehouse_id
       WHERE po.reference='PO-TEST' AND d.sku='NB-14';`)
   await admin.getByRole('button', { name: 'Check access again' }).click()
+  await admin.getByRole('button', { name: 'Set up authenticator' }).click()
+  await admin.getByText('Enter a setup key instead').click()
+  const seed = await admin.locator('.account-secret').innerText()
+  await admin.getByLabel('Authenticator code', { exact: true }).fill(phoneCode(seed))
+  await admin.getByRole('button', { name: 'Confirm authenticator code' }).click()
+  await admin.getByRole('button', { name: 'I saved my key' }).click()
   await admin.getByRole('heading', { name: 'Inventory dashboard' }).waitFor()
   const seller = admin.getByLabel('Seller', { exact: true })
   await seller.selectOption({ label: 'Byte Works' })

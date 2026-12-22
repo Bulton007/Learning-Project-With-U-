@@ -1,3 +1,4 @@
+import { mailbox, verifyEmail, enroll, recovery } from './account-security.js'
 import { storefront } from './storefront.js'
 import { operations } from './operations.js'
 import assert from 'node:assert/strict'
@@ -67,7 +68,7 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 240000 }, asy
     await query(`CREATE USER [${login}] FOR LOGIN [${login}]; ALTER ROLE [${role}] ADD MEMBER [${login}]`)
     if (name === 'identity') {
       await start(t, 'java', jar, { ...sql, JAVA_HOME, SPRING_PROFILES_ACTIVE: 'identity',
-        AUTH_SQL_USER: login, AUTH_SQL_PASSWORD: password, IDENTITY_SECRET: key,
+        AUTH_SQL_USER: login, AUTH_SQL_PASSWORD: password, IDENTITY_SECRET: key, ...await mailbox(t),
       }, 'http://127.0.0.1:8094/api/v1/auth/me', 403)
     } else {
       workers[name] = await start(t, process.execPath, [...(name === 'orders' ? ['--import', './tests/bank-fixture.js'] : []), 'src/' + name + '/server.js'], {
@@ -96,8 +97,9 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 240000 }, asy
   await call('/auth/register', 204, null, credentials)
   await call('/auth/register', 204, null, { ...credentials, password: secret() })
   await call('/auth/login', 401, null, { ...user, password: 'wrong' })
-  const { accessToken: token, expiresIn } = await call('/auth/login', 200, null, user)
+  let { accessToken: token, expiresIn } = await call('/auth/login', 200, null, user)
   assert.equal(expiresIn, 1800)
+  await verifyEmail(call, token, user.email)
   const profile = await call('/auth/me', 200, token)
   assert.deepEqual(profile.inventorySellers, [])
   assert.equal(profile.email, user.email)
@@ -131,6 +133,8 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 240000 }, asy
   await query(`INSERT commerce.seller_roles(seller_id, account_id, role_name)
     SELECT s.id,a.id,'inventory' FROM commerce.sellers s CROSS JOIN commerce.accounts a
     WHERE a.email='shopper@example.test' AND s.name='Circuit Hub'`)
+  const factor = await enroll(call, user, token, path)
+  token = factor.accessToken
   assert.deepEqual((await call('/auth/me', 200, token)).inventorySellers.map(s => s.name), ['Circuit Hub'])
   const [summary] = await call(path + '/stock-summary', 200, token)
   assert.equal(summary.positions, 2)
@@ -165,6 +169,10 @@ test('Spring Security, SQL Server, commerce and Redis', { timeout: 240000 }, asy
   await t.test('Catalog, shopping lists, checkout and cancellation', () => storefront(call, query, token, ids))
   await call('/auth/logout', 204, token, {})
   await call('/auth/me', 401, token)
+  await t.test('Reset revokes sessions and retains MFA until offline recovery', () =>
+    recovery(call, query, ids.seller, user, factor.recoveryKey))
+  // Keep the independent expiration and throttling scenarios in their own window.
+  await query('DELETE FROM commerce.auth_windows')
   const again = await call('/auth/login', 200, null, user)
   await query("UPDATE commerce.access_sessions SET expires_at = DATEADD(minute,-1,SYSUTCDATETIME())")
   await call('/auth/me', 401, again.accessToken)

@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
 import org.springframework.stereotype.Service;
@@ -37,6 +36,8 @@ public class IdentityClient implements Identity {
             throw new ResponseStatusException(switch (ex.getStatusCode().value()) {
                 case 400 -> HttpStatus.BAD_REQUEST;
                 case 401 -> HttpStatus.UNAUTHORIZED;
+                case 403 -> HttpStatus.FORBIDDEN;
+                case 409 -> HttpStatus.CONFLICT;
                 case 429 -> HttpStatus.TOO_MANY_REQUESTS;
                 default -> HttpStatus.SERVICE_UNAVAILABLE;
             });
@@ -64,9 +65,7 @@ public class IdentityClient implements Identity {
     @Override
     public OAuth2AuthenticatedPrincipal introspect(String token) {
         try {
-            var account = post("resolve", new IdentityEndpoint.Token(token), IdentityEndpoint.Account.class);
-            return new DefaultOAuth2AuthenticatedPrincipal(account.sub(), Map.of(
-                "sub", account.sub(), "email", account.email(), "displayName", account.displayName()), List.of());
+            return post("resolve", new IdentityEndpoint.Token(token), AuthStore.Account.class).principal();
         } catch (ResponseStatusException ex) {
             if (ex.getStatusCode().value() == 401) throw new BadOpaqueTokenException("Invalid session");
             throw ex;
@@ -76,6 +75,11 @@ public class IdentityClient implements Identity {
     @Override
     public List<AuthStore.Seller> inventorySellers(String id) {
         return List.of(post("sellers", UUID.fromString(id), AuthStore.Seller[].class));
+    }
+
+    @Override
+    public SecurityFlow.Result security(SecurityFlow.Command request) {
+        return post("security", request, SecurityFlow.Result.class);
     }
 
     @Override

@@ -201,6 +201,9 @@ for the local development container.
 mvn -f api/pom.xml verify
 export SQL_TRUST_LOCAL_CERT=true
 export COMMERCE_SECRET="$(openssl rand -hex 32)"
+# Load the persistent identity key and SMTP settings described below.
+read -rsp 'Identity data key> ' AUTH_DATA_KEY
+export AUTH_DATA_KEY
 read -rsp 'Commerce SQL password> ' commerce_password
 read -rsp 'Auth SQL password> ' auth_password
 read -rsp 'Redis password> ' redis_password
@@ -211,7 +214,7 @@ commerce_pid=$!
 BROWSER_COOKIE_SECURE=false AUTH_SQL_USER=bb_auth AUTH_SQL_PASSWORD="$auth_password" java -jar api/target/bytebay-api.jar
 # After stopping Java with Ctrl+C
 kill "$commerce_pid"
-unset COMMERCE_SECRET commerce_password auth_password redis_password SQL_TRUST_LOCAL_CERT
+unset AUTH_DATA_KEY COMMERCE_SECRET commerce_password auth_password redis_password SQL_TRUST_LOCAL_CERT
 ```
 
 Spring listens on `127.0.0.1:8090` by default (`API_BIND`, `API_PORT`).
@@ -229,7 +232,42 @@ through one address. The per-minute limits are 60 attempts per client address
 across registration and login, and 10 per normalized email per operation.
 A 429 response includes a 60-second retry delay.
 
-Email ownership verification, recovery and staff MFA are still pending.
+## Account security
+
+Migration 018 and the identity and gateway updates must be deployed together.
+A password session can read its profile, sign out and complete verification.
+All private shopping routes require verified email. Every seller route requires
+an elevated session plus the existing SQL seller permission check. Both bearer
+sessions and browser cookies follow these rules. The public catalog remains open.
+
+| POST under `/api/v1/auth` | Behavior |
+| --- | --- |
+| `email/send` and `email/verify` | Send to the session owner and submit an eight-digit `code`. A first verification closes other sessions. |
+| `forgot` and `reset` | Submit `email`, then `email`, `code` and the new `password`. Requests use the same response for unknown accounts. Reset verifies ownership, closes all sessions and preserves MFA. |
+| `mfa/setup` | Requires a seller role and mailbox proof in this session within ten minutes. Returns a Base32 setup secret once for this attempt. |
+| `mfa/confirm` | Submit a six-digit authenticator `code`. The service rotates the session, issues a single-use recovery key on enrollment and rejects reused time steps. Browser tokens stay in HttpOnly cookies. Bearer clients replace their token. |
+| `mfa/recover` | Sign in with the password, then submit the 32-character offline recovery key as `code`. All sessions close. Sign in, verify email and pair a new device. |
+
+Mail codes last ten minutes with a maximum of five attempts. Request one per
+minute per action. A newer challenge replaces the previous one. Do not put
+codes or secrets into URLs or logs. Staff who lose both their device and
+offline key need a separately verified operator-assisted recovery process.
+There is no email-only MFA removal route.
+
+### Deployment configuration
+
+Set `AUTH_DATA_KEY` on the identity service only. Provision 32 random bytes as
+64 hex characters once, store them in a secrets manager, and back them up
+separately from SQL Server. All identity replicas must share this stable value.
+It protects stored authenticator seeds and code digests. Replacing it without
+migrating enrolled factors prevents sign-in. Keep clocks synchronized.
+
+Configure `MAIL_HOST`, `MAIL_PORT` (default 587), `MAIL_FROM` and, for authenticated
+SMTP, `MAIL_USER` and `MAIL_PASSWORD` on identity. The default SMTP transport
+requires STARTTLS with certificate verification. Missing mail configuration
+returns HTTP 503 for send requests. Monitor delivery failures. A queued
+message may be lost if the process stops. Do not use the local Mailpit override
+or `MAIL_LOCAL=true` outside a private test environment.
 
 ## Seller orders
 

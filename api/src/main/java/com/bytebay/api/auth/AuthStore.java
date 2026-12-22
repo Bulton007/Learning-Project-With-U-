@@ -14,7 +14,18 @@ class AuthStore {
     record Login(UUID id, String encodedPassword) {
         @Override public String toString() { return "Login[redacted]"; }
     }
-    record Account(UUID id, String email, String displayName) {}
+    record Account(UUID id, String email, String displayName, boolean verified,
+                   boolean fresh, boolean enrolled, boolean elevated) {
+        org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal principal() {
+            var rights = new java.util.ArrayList<org.springframework.security.core.GrantedAuthority>();
+            if (verified) rights.add(new org.springframework.security.core.authority.SimpleGrantedAuthority("VERIFIED"));
+            if (verified && elevated) rights.add(new org.springframework.security.core.authority.SimpleGrantedAuthority("STAFF_MFA"));
+            String sub = id.toString();
+            return new org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal(sub, java.util.Map.of(
+                "sub", sub, "email", email, "displayName", displayName, "verified", verified, "fresh", fresh,
+                "enrolled", enrolled, "elevated", elevated), rights);
+        }
+    }
 
     private final JdbcTemplate jdbc;
 
@@ -41,15 +52,16 @@ class AuthStore {
             email).stream().findFirst();
     }
 
-    boolean issue(UUID id, byte[] digest, int seconds) {
+    boolean issue(UUID id, byte[] digest, int seconds, String encoded) {
         return Integer.valueOf(1).equals(jdbc.queryForObject(
-            "EXEC commerce.IssueSession ?, ?, ?", Integer.class, id.toString(), digest, seconds));
+            "EXEC commerce.IssueSession ?, ?, ?, ?", Integer.class, id.toString(), digest, seconds, encoded));
     }
 
     Optional<Account> resolve(byte[] digest) {
         return jdbc.query("EXEC commerce.ResolveSession ?", (rs, n) ->
             new Account(UUID.fromString(rs.getString("id")), rs.getString("email"),
-                rs.getString("display_name")), digest).stream().findFirst();
+                rs.getString("display_name"), rs.getBoolean("verified"),
+                rs.getBoolean("fresh"), rs.getBoolean("enrolled"), rs.getBoolean("elevated")), digest).stream().findFirst();
     }
 
     record Seller(UUID id, String name, boolean canManage, boolean canStock, boolean canFulfill) {}
@@ -58,6 +70,33 @@ class AuthStore {
         return jdbc.query("EXEC commerce.GetInventorySellers ?", (rs, n) ->
             new Seller(UUID.fromString(rs.getString("id")), rs.getString("name"),
                 rs.getBoolean("can_manage"), rs.getBoolean("can_stock"), rs.getBoolean("can_fulfill")), id);
+    }
+
+    private static org.springframework.jdbc.core.SqlParameterValue binary(byte[] value) {
+        return new org.springframework.jdbc.core.SqlParameterValue(java.sql.Types.VARBINARY, value);
+    }
+
+    Optional<String> challenge(String email, String purpose, byte[] session, byte[] code) {
+        return jdbc.query("EXEC commerce.StartMailChallenge ?,?,?,?", (rs,n) -> rs.getString("recipient"),
+            email, purpose, binary(session), code).stream().findFirst();
+    }
+
+    boolean complete(String email, String purpose, byte[] session, byte[] code, String password) {
+        return Integer.valueOf(1).equals(jdbc.queryForObject("EXEC commerce.FinishMailChallenge ?,?,?,?,?",
+            Integer.class, email, purpose, binary(session), code, password));
+    }
+
+    record Factor(UUID accountId, byte[] value, boolean enrolling) {}
+
+    Optional<Factor> factor(byte[] session, byte[] pending) {
+        return jdbc.query("EXEC commerce.StaffFactor ?,?", (rs,n) -> new Factor(
+            UUID.fromString(rs.getString("account_id")), rs.getBytes("factor"), rs.getBoolean("enrolling")),
+            session, binary(pending)).stream().findFirst();
+    }
+
+    boolean apply(byte[] session, byte[] next, byte[] factor, Long step, byte[] recovery) {
+        return Integer.valueOf(1).equals(jdbc.queryForObject("EXEC commerce.ApplyStaffFactor ?,?,?,?,?",
+            Integer.class, session, binary(next), binary(factor), step, binary(recovery)));
     }
 
     void revoke(byte[] digest) {

@@ -8,11 +8,9 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
 import java.util.List;
@@ -24,11 +22,13 @@ import org.springframework.web.server.ResponseStatusException;
 class AuthService implements Identity {
     static final int LIFETIME = 1800;
     private final AuthStore store;
+    private final SecurityFlow flow;
     private final PasswordEncoder encoder;
     private final SecureRandom random = new SecureRandom();
     private final String dummy;
 
-    AuthService(AuthStore store, PasswordEncoder encoder) {
+    AuthService(AuthStore store, PasswordEncoder encoder, SecurityFlow flow) {
+        this.flow = flow;
         this.store = store;
         this.encoder = encoder;
         this.dummy = encoder.encode(randomToken());
@@ -77,7 +77,7 @@ class AuthService implements Identity {
         boolean valid = encoder.matches(password, account.map(AuthStore.Login::encodedPassword).orElse(dummy));
         if (!valid || account.isEmpty()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         String token = randomToken();
-        if (!store.issue(account.get().id(), digest(token), LIFETIME)) {
+        if (!store.issue(account.get().id(), digest(token), LIFETIME, account.get().encodedPassword())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         return token;
@@ -88,10 +88,12 @@ class AuthService implements Identity {
         if (!token.matches("[A-Za-z0-9_-]{43}")) throw new BadOpaqueTokenException("Invalid session");
         AuthStore.Account account = store.resolve(digest(token))
             .orElseThrow(() -> new BadOpaqueTokenException("Invalid session"));
-        String id = account.id().toString();
-        return new DefaultOAuth2AuthenticatedPrincipal(id, Map.of(
-            "sub", id, "email", account.email(), "displayName", account.displayName()),
-            java.util.List.of());
+        return account.principal();
+    }
+
+    @Override
+    public SecurityFlow.Result security(SecurityFlow.Command request) {
+        return flow.run(request);
     }
 
     @Override
