@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../payments/payments.dart';
 import 'dashboard.dart';
 import 'delivery_window.dart';
+import 'item_returns.dart';
 import '../dashboard/order_analytics.dart';
 import '../../app/store.dart';
 import '../../app/ui.dart';
@@ -188,6 +189,10 @@ class _OrderDetailsState extends State<OrderDetails> {
                     reloadDelivery,
                     busy: busy,
                   ),
+                if ((d['shipments'] as List? ?? []).any(
+                  (s) => ['Collected', 'Delivered (QR)'].contains(s['stage']),
+                ))
+                  ItemReturns(widget.store, path),
                 if (error.isNotEmpty)
                   Text(error)
                 else if (busy)
@@ -235,6 +240,10 @@ class _NotificationsState extends State<_Notifications> {
     'failed': 'Payment failed',
     'voided': 'Order cancelled',
     'refunded': 'Payment refunded',
+    'item_received': 'Return received',
+    'item_inspected': 'Inspection complete',
+    'item_declined': 'Return declined',
+    'item_refunded': 'Item refund recorded',
     'accept': 'Order accepted',
     'pack': 'Items packed',
     'dispatch': 'Shipment on the way',

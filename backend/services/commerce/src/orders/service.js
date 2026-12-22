@@ -1,3 +1,4 @@
+import { itemReturns } from './returns.js'
 import { insightReader } from '../insights.js'
 import { noticeReader } from '../notifications.js'
 import { bakong } from '../payments/bakong.js'
@@ -11,6 +12,7 @@ export function ordersStore(pool, bank = bakong()) {
     customerNotices: noticeReader(pool, false),
     customerInsights: insightReader(pool, false),
     ...payments(pool, bank),
+    ...itemReturns(pool),
     async sellerOrders(actorId, sellerId, { orderId, summary, stage, search, schedule = 'all', offset = 0, limit = 20 }) {
       const { recordset } = await scoped(actorId, sellerId)
         .input('order_id', sql.UniqueIdentifier, orderId == null ? null : uuid(orderId))

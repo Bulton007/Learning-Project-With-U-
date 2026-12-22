@@ -1386,6 +1386,114 @@ paths:
         '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
         '503': { $ref: '#/components/responses/Error503' }
+  /orders/{orderId}/returns:
+    parameters:
+    - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: customerReturnLines
+      responses:
+        '200':
+          description: Eligible lines and prior requests for the authenticated buyer
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    line_id: { type: string, format: uuid }
+                    seller: { type: string }
+                    sku: { type: string }
+                    description: { type: string }
+                    eligible: { type: integer }
+                    revision: { type: integer }
+                    unit_price_khr: { type: string }
+                    claims:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          return_id: { type: string, format: uuid }
+                          state: { type: string, enum: [requested, received, inspected, refunded, declined] }
+                          amount_khr: { type: string }
+                          quantity: { type: integer }
+                          reason: { type: string }
+                          decision: { type: string }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+    post:
+      operationId: requestItemReturn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lineId, quantity, revision, reason]
+              properties:
+                lineId: { type: string, format: uuid }
+                quantity: { type: integer, minimum: 1 }
+                revision: { type: integer, minimum: 0 }
+                reason: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200': { description: Request recorded }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+  /sellers/{sellerId}/returns:
+    get:
+      operationId: sellerReturns
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: state, in: query, schema: { type: string, default: open, enum: [open, all, requested, received, inspected, refunded, declined] } }
+      - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Up to 20 returns for the seller with total filtered count and manager-only payout references
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    return_id: { type: string, format: uuid }
+                    order_id: { type: string, format: uuid }
+                    reference: { type: string }
+                    quantity: { type: integer }
+                    amount_khr: { type: string }
+                    state: { type: string }
+                    filtered_count: { type: integer }
+                    receipt: { type: string, nullable: true }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /sellers/{sellerId}/orders/{orderId}/returns/{returnId}:
+    post:
+      operationId: processItemReturn
+      parameters:
+      - { $ref: '#/components/parameters/sellerId' }
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: returnId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, note]
+              properties:
+                action: { type: string, enum: [receive, decline, restock, quarantine, refund] }
+                note: { type: string, minLength: 1, maxLength: 200, description: Decline reason or staff note. For refunds supply a unique external receipt of at most 100 characters. }
+                amountKhr: { type: integer, minimum: 1, maximum: 9007199254740991, nullable: true, description: Exact merchandise amount required for refund recording }
+      responses:
+        '200': { description: Recorded one transition. This never sends money. }
+        '400': { $ref: '#/components/responses/Error400' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
 components:
   parameters:
     AdminKey:

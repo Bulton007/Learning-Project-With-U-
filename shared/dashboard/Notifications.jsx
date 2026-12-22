@@ -4,6 +4,8 @@ import { Details, Pages, ReadState, Session, useRead } from './reads'
 
 const names = {
   scheduled: 'Delivery time confirmed', placed: 'Order placed', paid: 'Payment received', failed: 'Payment failed',
+  item_received: 'Return received', item_inspected: 'Inspection complete', item_refunded: 'Item refund recorded',
+  item_declined: 'Return declined',
   review: 'Payment needs review', voided: 'Order cancelled', refunded: 'Payment refunded',
   accept: 'Order accepted', pack: 'Items packed', dispatch: 'Shipment on the way',
   deliver: 'Delivery confirmed', return: 'Return received',

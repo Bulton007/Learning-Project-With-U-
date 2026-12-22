@@ -242,6 +242,10 @@ class _PaymentsState extends State<Payments> {
                           amount('Cash on delivery', row['amount_khr']),
                           Text(row['status']),
                         ],
+                        if (units(row['refunded_khr']) > 0) ...[
+                          amount('Refunded', row['refunded_khr']),
+                          amount('Net amount', row['net_khr']),
+                        ],
                       ],
                     ),
                   );

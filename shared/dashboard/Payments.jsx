@@ -116,6 +116,7 @@ export default function Payments({ base = '' }) {
       <span className="grow"><b>{row.reference}</b>
         <small className="block text-muted">{method(row)} {row.provider === 'sit' && '· Test'} · {date(row.created_at)}</small></span>
       <b className={row.reviewed ? 'text-alert' : row.status === 'paid' ? 'text-good' : 'text-brand'}>{label(row)}</b>
+      {Number(row.refunded_khr) > 0 && <span>Net · {money(row.net_khr)}</span>}
       <b className="tabular-nums">{money(row.amount_khr)}</b><ChevronRight size={16}/>
     </button>)}
     <Pages page={page} change={setPage} next={history.rows?.[0]?.filtered_count > (page + 1) * 20}/>
@@ -124,6 +125,9 @@ export default function Payments({ base = '' }) {
         <BakongPayment base={base} initial={selected} orderId={selected.order_id}/> :
         <div className="grid gap-2"><b>{selected.reference}</b><p>Cash on delivery · {label(selected)}</p>
           <strong className="text-2xl">{money(selected.amount_khr)}</strong></div>}
+      {Number(selected.refunded_khr) > 0 && <div className="mt-3 rounded-xl bg-surface p-3 text-sm">
+        <p>Refunded · {money(selected.refunded_khr)}</p><b>Net amount · {money(selected.net_khr)}</b>
+      </div>}
       <p className="mt-4 text-sm text-muted">{date(selected.created_at)}</p>
       {selected.transaction_id && <p className="text-sm">Transaction · {selected.transaction_id}</p>}
     </Details>}

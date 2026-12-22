@@ -63,7 +63,21 @@ export async function processOrder(admin, web, query) {
   await web.getByText('Cash on delivery · paid').waitFor()
   await web.getByText(/Tracking TRK-123/).waitFor()
   await delivery.getByText(/Confirmed · .*17:00/).waitFor()
+  await delivery.getByRole('button', { name: 'Return item' }).click()
+  await delivery.getByLabel('Reason for return').fill('Screen flickers')
+  await delivery.getByRole('button', { name: 'Submit return' }).click()
+  await delivery.getByText('Awaiting seller review').waitFor()
   await web.keyboard.press('Escape')
+  await admin.getByRole('button', { name: 'Item returns' }).click()
+  for (const [label, stage] of [['Receive into hold', 'Inspect stock'], ['Keep on hold', 'Refund due']]) {
+    await row.click()
+    await dialog.getByText('Screen flickers', { exact: false }).waitFor()
+    await dialog.getByRole('button', { name: label }).click()
+    await dialog.getByLabel('Internal note').fill('TEST')
+    await dialog.getByRole('checkbox').check()
+    await dialog.getByRole('button', { name: label }).click()
+    await row.getByText(stage, { exact: true }).waitFor()
+  }
 
   const qr = await place('khqr')
   await web.reload()
